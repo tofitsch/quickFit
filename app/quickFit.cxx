@@ -20,6 +20,8 @@ std::string _snapshot = "";
 std::string _poiStr = "";
 std::string _fixNPStr = "";
 
+std::string _externalConstraint = "";
+
 bool _saveWS = false;
 bool _checkWS = false;
 bool _useHESSE = false;
@@ -82,6 +84,8 @@ int main( int argc, char** argv )
                          "Set minimizer tolerance" )
     ( "saveWS",        po::value<bool>(&_saveWS)->default_value(_saveWS),
                          "Save postfit workspace to the output file" )
+    ( "externalConstraint",        po::value<std::string>(&_externalConstraint)->default_value(_externalConstraint),
+                         "Name of external constraint pdf to be included in the fit. If there are multiple of them, use comma to separate." )
     // Other
     ( "help,h",          "Print help message")
 
@@ -125,23 +129,6 @@ int main( int argc, char** argv )
   RooMsgService::instance().getStream(1).removeTopic(RooFit::Eval) ;
   RooMsgService::instance().setGlobalKillBelow(RooFit::ERROR);
   
-  // Set fit options
-  fitTool *fitter = new fitTool();
-  fitter->setMinAlgo( (TString) _minAlgo );
-  fitter->useHESSE( _useHESSE );
-  fitter->useMINOS( _useMINOS );
-  fitter->useSIMPLEX( _useSIMPLEX );
-  fitter->setNLLOffset( _nllOffset );
-  fitter->setTolerance( _minTolerance );
-  fitter->setStrategy( _minStrategy );
-  fitter->setOptConst( _optConst );
-  fitter->setPrintLevel( _printLevel );
-  fitter->setNCPU( _nCPU );
-  fitter->setOutputFile( (TString) _outputFile );
-  fitter->setSnapshotName( (TString) _ssname );
-  fitter->saveWorkspace( _saveWS );
-  fitter->setFixStarCache( _fixStarCache );
-
   // Get workspace, model, and data from file
   TFile *tf = new TFile( (TString) _inputFile );
   if (not tf->IsOpen()) {
@@ -184,13 +171,6 @@ int main( int argc, char** argv )
   utils::setAllConstant( mc->GetNuisanceParameters(), false );
   utils::setAllConstant( mc->GetParametersOfInterest(), true );
 
-  // Sanity checks on model 
-  if (_checkWS) {
-    cout << "Performing sanity checks on model..." << endl;
-    bool validModel = fitter->checkModel( *mc, true );
-    cout << "Sanity checks on the model: " << (validModel ? "OK" : "FAIL") << endl;
-  }
-
   // Fix nuisance narameters
   if ( vm.count("fixNP") ) {
     cout << endl << "Fixing nuisance parameters : " << endl;
@@ -204,6 +184,15 @@ int main( int argc, char** argv )
     }
   }
 
+  // Set external PDF (should be save in the same workspace)
+  RooArgSet externalConstrSet;
+  if ( vm.count("externalConstraint") ) {
+    std::vector<std::string> externalConstrStrs = auxUtils::Tokenize( _externalConstraint, "," );
+    for ( auto externalConstrName : externalConstrStrs )
+      if ( ws->pdf(externalConstrName.c_str()) ) externalConstrSet.add(*ws->pdf(externalConstrName.c_str()));
+      else cout << FAIL << "External constraint " << externalConstrName << " not in workspace. Skipping." << ENDC <<endl;
+  }
+  
   // Prepare parameters of interest
   RooArgSet fitPOIs;
   if ( vm.count("poi") ) {
@@ -255,7 +244,30 @@ int main( int argc, char** argv )
     fitPOIs.add( *firstPOI );
   }
 
-  mc->SetParametersOfInterest( fitPOIs );
+  // Set fit options
+  fitTool *fitter = new fitTool();
+  fitter->setMinAlgo( (TString) _minAlgo );
+  fitter->useHESSE( _useHESSE );
+  fitter->useMINOS( _useMINOS );
+  fitter->useSIMPLEX( _useSIMPLEX );
+  fitter->setNLLOffset( _nllOffset );
+  fitter->setTolerance( _minTolerance );
+  fitter->setStrategy( _minStrategy );
+  fitter->setOptConst( _optConst );
+  fitter->setPrintLevel( _printLevel );
+  fitter->setNCPU( _nCPU );
+  fitter->setOutputFile( (TString) _outputFile );
+  fitter->setSnapshotName( (TString) _ssname );
+  fitter->saveWorkspace( _saveWS );
+  fitter->setFixStarCache( _fixStarCache );
+  fitter->setExternalConstraint( &externalConstrSet );
+
+  // Sanity checks on model 
+  if (_checkWS) {
+    cout << "Performing sanity checks on model..." << endl;
+    bool validModel = fitter->checkModel( *mc, true );
+    cout << "Sanity checks on the model: " << (validModel ? "OK" : "FAIL") << endl;
+  }
 
   // Fitting 
   TStopwatch timer;

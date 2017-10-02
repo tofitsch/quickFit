@@ -13,7 +13,8 @@ fitTool::fitTool() {
   _useMINOS = true;
   _useSIMPLEX = false;
   _fixStarCache = false;
-  _saveWS= false;
+  _saveWS = false;
+  _externalConstraint = NULL;
 }
 
 using namespace std;
@@ -132,9 +133,10 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
   RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU),
 				   Constrain(*mc->GetNuisanceParameters()),
 				   GlobalObservables(*mc->GetGlobalObservables()),
-				   ConditionalObservables(*mc->GetConditionalObservables()));
+				   ConditionalObservables(*mc->GetConditionalObservables()),
+				   ExternalConstraints(*_externalConstraint));
   if (_fixStarCache) utils::fixRooStarCache( w ); // needs to be done twice.
-  nll->enableOffsetting(1);
+  nll->enableOffsetting( _nllOffset );
 
   timer1.Stop();
   double t_cpu_ = timer1.CpuTime()/60.;
