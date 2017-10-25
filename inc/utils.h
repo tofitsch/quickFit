@@ -1,3 +1,6 @@
+#ifndef UTILS_HEADER
+#define UTILS_HEADER
+
 #include "inc/RooStatsHead.h"
 #include "inc/RooFitHead.h"
 #include "inc/CommonHead.h"
@@ -40,3 +43,5 @@ namespace utils {
   }
 
 }
+
+#endif
