@@ -23,6 +23,7 @@ std::string _fixNPStr = "";
 std::string _externalConstraint = "";
 
 bool _saveWS = false;
+bool _saveErrors = false;
 bool _checkWS = false;
 bool _useHESSE = false;
 bool _useMINOS = false;
@@ -86,6 +87,8 @@ int main( int argc, char** argv )
                          "Save postfit workspace to the output file" )
     ( "externalConstraint",        po::value<std::string>(&_externalConstraint)->default_value(_externalConstraint),
                          "Name of external constraint pdf to be included in the fit. If there are multiple of them, use comma to separate." )
+    ( "saveErrors",    po::value<bool>(&_saveErrors)->default_value(_saveErrors),
+                         "Save errors in the TTree" )
     // Other
     ( "help,h",          "Print help message")
 
@@ -130,7 +133,7 @@ int main( int argc, char** argv )
   RooMsgService::instance().setGlobalKillBelow(RooFit::ERROR);
   
   // Get workspace, model, and data from file
-  TFile *tf = new TFile( (TString) _inputFile );
+  TFile *tf = TFile::Open( (TString) _inputFile );
   if (not tf->IsOpen()) {
     std::cout << "Error: TFile \'" << _inputFile << "\' was not found." << endl;
     return 0;
