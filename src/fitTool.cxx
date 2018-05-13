@@ -180,9 +180,11 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     // Create output file and save fit results
     TFile *tout = new TFile( _outputFile, "RECREATE" );
     tout->cd();
-    RooFitResult *result = minim.save("fitResult","Fit Results");
-    result->Write();
-    
+
+    if(status!=-1){
+      RooFitResult *result = minim.save("fitResult","Fit Results");
+      result->Write();
+    }
     // Get important values to save
     double nllVal = nll->getVal();
     std::map<std::string, double> muMap;
