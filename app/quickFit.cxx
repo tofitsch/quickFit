@@ -239,6 +239,7 @@ int main( int argc, char** argv )
         cout << "   ";
         ws->var(poiName)->Print();
       }
+      mc->GetParametersOfInterest()->Print("v");
     }
 
   } else {
@@ -290,7 +291,6 @@ int main( int argc, char** argv )
   cout << endl << "  Fit Summary of POIs (" << STATMSG << ")" << endl;
   cout << "------------------------------------------------" << endl;
   for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
-    if (POI->isConstant()) continue;
     POI->Print();
   }
 
