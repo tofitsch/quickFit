@@ -158,9 +158,12 @@ int main( int argc, char** argv )
   }
 
   if (_snapshot != "") {
-    if (not ws->loadSnapshot( (TString) _snapshot )) {
-      std::cout << "Error: Unable to load snapshot " << _snapshot << " from workspace." << endl;
-      return 0;
+    vector<std::string> snapshots=auxUtils::Tokenize(_snapshot, ",");
+    for (auto snapshot : snapshots){
+      if (not ws->loadSnapshot( (TString) snapshot )) {
+	std::cout << "Error: Unable to load snapshot " << snapshot << " from workspace." << endl;
+	return 0;
+      }
     }
   }
   
