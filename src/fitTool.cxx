@@ -154,6 +154,9 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
   minim.setOffsetting( _nllOffset );
   if (_optConst > 0) minim.optimizeConst( _optConst );
 
+  // Line suggested by Stefan, to avoid running out function calls when there are many parameters
+  minim.setMaxFunctionCalls(5000*pdf->getVariables()->getSize());
+  
   int status = 0;
   
   if ( _useSIMPLEX ) {
