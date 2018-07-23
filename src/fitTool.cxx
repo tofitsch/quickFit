@@ -173,9 +173,25 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     minim.save("hesse","")->Print();
   }
 
-  if ( _useMINOS ) {
+  if ( _useMINOS > 0 ) {
     cout << endl << "Starting fit with MINOS..." << endl;
-    status += minim.minos( *mc->GetParametersOfInterest() );
+    if( _useMINOS == 1){
+      cout << endl << "Evaluating MINOS errors for all POIs..." << endl;
+      status += minim.minos( *mc->GetParametersOfInterest() );
+    }
+    else if( _useMINOS == 2){
+      cout << endl << "Evaluating MINOS errors for all NPs..." << endl;
+      status += minim.minos( *mc->GetNuisanceParameters() );
+    }
+    else if( _useMINOS == 3){
+      cout << endl << "Evaluating MINOS errors for both POIs and NPs..." << endl;
+      status += minim.minos( RooArgSet(*mc->GetParametersOfInterest(), *mc->GetNuisanceParameters()) );
+    }
+    else{
+      cout << endl << "Unknown code for MINOS fit " << _useMINOS
+	   << " assume running MINOS only on POIs..." << endl;
+      status += minim.minos( *mc->GetParametersOfInterest() );
+    }
   }
 
   if ( _outputFile != "" ) { 

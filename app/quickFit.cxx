@@ -26,7 +26,7 @@ bool _saveWS = false;
 bool _saveErrors = false;
 bool _checkWS = false;
 bool _useHESSE = false;
-bool _useMINOS = false;
+int _useMINOS = 0;
 bool _useSIMPLEX = false;
 bool _nllOffset = true;
 bool _fixStarCache = false;
@@ -70,8 +70,8 @@ int main( int argc, char** argv )
                          "Estimate central values with SIMPLEX" )
     ( "hesse",         po::value<bool>(&_useHESSE)->default_value(_useHESSE),
                          "Estimate errors with HESSE after fit" )
-    ( "minos",         po::value<bool>(&_useMINOS)->default_value(_useMINOS),
-                         "Get asymmetric errors with MINOS fit" )
+    ( "minos",         po::value<int>(&_useMINOS)->default_value(_useMINOS),
+                         "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs)" )
     ( "nllOffset",     po::value<bool>(&_nllOffset)->default_value(_nllOffset),         
                          "Set NLL offset" )
     ( "numCPU",      po::value<int>(&_nCPU)->default_value(_nCPU),
