@@ -239,9 +239,10 @@ int main( int argc, char** argv )
         cout << "   ";
         ws->var(poiName)->Print();
       }
-      mc->GetParametersOfInterest()->Print("v");
     }
-
+    cout<<endl<<"Summary of POI setup in the likelihood model"<<endl;
+    mc->GetParametersOfInterest()->Print("v");
+    
   } else {
     RooRealVar *firstPOI = (RooRealVar*)mc->GetParametersOfInterest()->first();
     cout << endl << "No POIs specified. Will only float the first POI " << firstPOI->GetName() << endl;
