@@ -222,7 +222,7 @@ int main( int argc, char** argv )
           ws->var(poiName)->setRange( std::stof(poiVals[1]), std::stof(poiVals[2]) );
           ws->var(poiName)->setVal( std::stof(poiVals[0]) );
           ws->var(poiName)->setConstant( kFALSE );
-        } else {
+        } else if(poiVals.size() == 1) { // Fit the parameter to current value
           if ( std::stof(poiVals[0]) > ws->var(poiName)->getMax() ) {
             ws->var(poiName)->setRange( ws->var(poiName)->getMin(), 2*std::stof(poiVals[0]) );
           }
