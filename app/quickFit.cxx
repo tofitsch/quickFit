@@ -200,7 +200,7 @@ int main( int argc, char** argv )
   }
   
   // Prepare parameters of interest
-  RooArgSet fitPOIs;
+  RooArgSet fitPOIs(*mc->GetParametersOfInterest());
   if ( vm.count("poi") ) {
     cout << endl << "Preparing parameters of interest :" << endl;
     std::vector<std::string> poiStrs = auxUtils::Tokenize( _poiStr, "," );
@@ -215,7 +215,7 @@ int main( int argc, char** argv )
       }
 
       // set variable for fit
-      fitPOIs.add( *(ws->var(poiName)) );
+      fitPOIs.add( *(ws->var(poiName)), true );
       if (poiTerms.size() > 1) {
         std::vector<std::string> poiVals = auxUtils::Tokenize( poiTerms[1], "_" );
         if (poiVals.size() == 3) {
@@ -240,17 +240,17 @@ int main( int argc, char** argv )
         ws->var(poiName)->Print();
       }
     }
-    cout<<endl<<"Summary of POI setup in the likelihood model"<<endl;
-    mc->GetParametersOfInterest()->Print("v");
-    
   } else {
     RooRealVar *firstPOI = (RooRealVar*)mc->GetParametersOfInterest()->first();
     cout << endl << "No POIs specified. Will only float the first POI " << firstPOI->GetName() << endl;
     firstPOI->setConstant(kFALSE);
     cout << "   ";
     firstPOI->Print();
-    fitPOIs.add( *firstPOI );
+    fitPOIs.add( *firstPOI, true );
   }
+
+  cout<<endl<<"Summary of POI setup in the likelihood model"<<endl;
+  fitPOIs.Print("v");
 
   // Set fit options
   fitTool *fitter = new fitTool();
@@ -291,9 +291,7 @@ int main( int argc, char** argv )
   // Print summary 
   cout << endl << "  Fit Summary of POIs (" << STATMSG << ")" << endl;
   cout << "------------------------------------------------" << endl;
-  for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
-    POI->Print();
-  }
+  fitPOIs.Print("V");
 
   if (status) {
     cout << FAIL << endl;
