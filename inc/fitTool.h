@@ -16,7 +16,7 @@ class fitTool : public TObject{
     float _minTolerance;
     bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors;
     int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS; 
-    RooArgSet *_externalConstraint;
+    RooArgSet *_externalConstraint, *_paramList;
   public:
     fitTool();
     void useHESSE( bool flag ) { _useHESSE = flag; };
@@ -35,6 +35,7 @@ class fitTool : public TObject{
     void setSnapshotName( TString str ) { _ssName = str; };
     void setMinAlgo( TString str ) { _minAlgo = str; };
     void setExternalConstraint( RooArgSet* set ) { _externalConstraint = set; };
+    void setParamList( RooArgSet* set ) { _paramList = set; };
     bool checkModel(const RooStats::ModelConfig &model, bool throwOnFail=false) ;
     int profileToData(ModelConfig *mc, RooAbsData *data);
 };

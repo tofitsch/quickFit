@@ -9,12 +9,13 @@ fitTool::fitTool() {
   _nCPU = 1;
   _optConst = 2;
   _printLevel = 2;
-  _useHESSE = true;
-  _useMINOS = true;
+  _useHESSE = false;
+  _useMINOS = 0;
   _useSIMPLEX = false;
   _fixStarCache = false;
   _saveWS = false;
   _externalConstraint = NULL;
+  _paramList = NULL;
   _saveErrors = false;
 }
 
@@ -177,7 +178,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     cout << endl << "Starting fit with MINOS..." << endl;
     if( _useMINOS == 1){
       cout << endl << "Evaluating MINOS errors for all POIs..." << endl;
-      status += minim.minos( *mc->GetParametersOfInterest() );
+      status += minim.minos( *_paramList );
     }
     else if( _useMINOS == 2){
       cout << endl << "Evaluating MINOS errors for all NPs..." << endl;
@@ -185,7 +186,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     }
     else if( _useMINOS == 3){
       cout << endl << "Evaluating MINOS errors for both POIs and NPs..." << endl;
-      status += minim.minos( RooArgSet(*mc->GetParametersOfInterest(), *mc->GetNuisanceParameters()) );
+      status += minim.minos( RooArgSet(*_paramList, *mc->GetNuisanceParameters()) );
     }
     else{
       cout << endl << "Unknown code for MINOS fit " << _useMINOS

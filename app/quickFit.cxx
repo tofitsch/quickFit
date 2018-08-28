@@ -269,7 +269,8 @@ int main( int argc, char** argv )
   fitter->saveWorkspace( _saveWS );
   fitter->setFixStarCache( _fixStarCache );
   fitter->setExternalConstraint( &externalConstrSet );
-
+  fitter->setParamList( &fitPOIs );
+  
   // Sanity checks on model 
   if (_checkWS) {
     cout << "Performing sanity checks on model..." << endl;
