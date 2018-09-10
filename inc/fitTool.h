@@ -1,5 +1,5 @@
-#ifndef FITUTIL_HEADER
-#define FITUTIL_HEADER
+#ifndef FITTOOL_HEADER
+#define FITTOOL_HEADER
 
 #include "CommonHead.h"
 #include "RooFitHead.h"
