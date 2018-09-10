@@ -1,8 +1,12 @@
 #include "fitTool.h"
 
+ClassImp(fitTool)
+
 fitTool::fitTool() {
   // Default values for the minimizer
   _minAlgo = "Minuit2";
+  _outputFile = "";
+  _ssName = "ucmles";
   _minTolerance = 1E-03;
   _minStrat = 1;
   _nllOffset = true;

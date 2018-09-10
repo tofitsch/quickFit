@@ -38,6 +38,7 @@ class fitTool : public TObject{
     void setParamList( RooArgSet* set ) { _paramList = set; };
     bool checkModel(const RooStats::ModelConfig &model, bool throwOnFail=false) ;
     int profileToData(ModelConfig *mc, RooAbsData *data);
+  ClassDef(fitTool, 1);
 };
 
 #endif
