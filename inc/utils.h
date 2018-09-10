@@ -42,6 +42,27 @@ namespace utils {
     SafeDelete(arg);
   }
 
+  static void Reset(RooArgSet* original, RooArgSet* snapshot){
+    *original=*snapshot;
+    // Still need to recover the ranges for variables
+    unique_ptr<TIterator> iter(original->createIterator());
+    RooRealVar* parg = NULL;  
+    while((parg=dynamic_cast<RooRealVar*>(iter->Next()))){
+      RooRealVar *snapVar=dynamic_cast<RooRealVar*>(snapshot->find(parg->GetName()));
+      parg->setRange(snapVar->getMin(), snapVar->getMax());
+    }
+  }
+
+  static void setValAndFix(RooRealVar *var, double value){
+    if ( var->getMax() < value ) {
+      var->setMax(value + 1);
+    } else if ( var->getMin() > value ) {
+      var->setMin(value - 1);
+    }
+    var->setVal(value);
+    var->setConstant(true);
+  }
+
 }
 
 #endif
