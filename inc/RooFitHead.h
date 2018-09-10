@@ -47,4 +47,5 @@
 #include <RooRealSumPdf.h>
 #include <RooNumIntConfig.h>
 #include <RooStarMomentMorph.h>
+#include <RooUniform.h>
 #endif
