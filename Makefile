@@ -14,7 +14,6 @@
 
 # Makefile updated by Jared Vasquez on Jan 29th, 2017
 # Package information
-APP = quickFit
 LIBRARY = quickFit
 OBJDIR  = obj
 DEPDIR  = $(OBJDIR)/dep
@@ -37,9 +36,6 @@ endif
 MOREROOTLIBS = -lRooFit -lRooFitCore -lRooStats -lHistFactory -lMinuit -lMathMore -lSmatrix
 
 
-# Overwrite the default rule defined in Makefile.common
-coredefault: default $(_BIN_PATH)/$(APP)
-
 # Include the library compilation rules
 include $(_DIRFIT)/Makefile.common
 
@@ -50,12 +46,16 @@ include $(_DIRFIT)/Makefile.common
 # sources by Makefile.common...
 #
 
-$(_BIN_PATH)/$(APP): $(APP).o $(SHLIBFILE)
-	@echo "Linking " $@
-	@$(LD) $(LDFLAGS) -O2 $(OBJDIR)/$(APP).o -L$(_LIB_PATH) -l$(LIBRARY) \
-		$(ROOTLIBS) $(MOREROOTLIBS) $(BOOSTLIBS) -o $@
+default:	all
 
-$(APP).o: app/$(APP).cxx 
-	@echo "Compiling $<"
-	@mkdir -p $(OBJDIR)
-	@$(CXX) $(CXXFLAGS) -O2 -c $< -o $(OBJDIR)/$(notdir $@) $(INCLUDES)
+all:	$(_BIN_PATH)/quickFit $(_BIN_PATH)/quickAsimov
+
+$(_BIN_PATH)/%: 	$(OBJDIR)/%.o $(SHLIBFILE)
+			@echo "Linking " $@
+			@$(LD) $(LDFLAGS) -O2 $(OBJDIR)/$(notdir $@).o -L$(_LIB_PATH) -l$(LIBRARY) \
+			$(ROOTLIBS) $(MOREROOTLIBS) $(BOOSTLIBS) -o $@
+
+$(OBJDIR)/%.o:	app/%.cxx 
+		@echo "Compiling $<"
+		@mkdir -p $(OBJDIR)
+		@$(CXX) $(CXXFLAGS) -O2 -c $< -o $(OBJDIR)/$(notdir $@) $(INCLUDES)
