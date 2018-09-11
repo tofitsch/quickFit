@@ -1,12 +1,12 @@
-#include "inc/CommonHead.h"
-#include "inc/RooFitHead.h" 
-#include "inc/RooStatsHead.h"
+#include "CommonHead.h"
+#include "RooFitHead.h" 
+#include "RooStatsHead.h"
 
 #include <boost/program_options.hpp>
 
-#include "inc/fitTool.h"
-#include "inc/auxUtils.h"
-#include "inc/asimovUtil.h"
+#include "fitTool.h"
+#include "auxUtils.h"
+#include "asimovUtil.h"
 
 std::string _inputFile = "";
 std::string _minAlgo  = "Minuit2";
@@ -137,9 +137,9 @@ int main( int argc, char** argv )
     mc->SetParametersOfInterest(POISet);
   }
 
-  utils::setAllConstant( mc->GetGlobalObservables(), true );
-  utils::setAllConstant( mc->GetNuisanceParameters(), false );
-  utils::setAllConstant( mc->GetParametersOfInterest(), true );
+  RooStats::SetAllConstant( *mc->GetGlobalObservables(), true );
+  RooStats::SetAllConstant( *mc->GetNuisanceParameters(), false );
+  RooStats::SetAllConstant( *mc->GetParametersOfInterest(), true );
 
   cout<<"Current values of POIs:"<<endl;
   mc->GetParametersOfInterest()->Print("V");

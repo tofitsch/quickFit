@@ -1,11 +1,11 @@
-#include "inc/CommonHead.h"
-#include "inc/RooFitHead.h" 
-#include "inc/RooStatsHead.h"
+#include "CommonHead.h"
+#include "RooFitHead.h" 
+#include "RooStatsHead.h"
 
 #include <boost/program_options.hpp>
 
-#include "inc/fitTool.h"
-#include "inc/auxUtils.h"
+#include "fitTool.h"
+#include "auxUtils.h"
 
 
 std::string _ssname = "ucmles";
@@ -173,9 +173,9 @@ int main( int argc, char** argv )
   ws->saveSnapshot( "original", everything);
 
   // Prepare model as expected
-  utils::setAllConstant( mc->GetGlobalObservables(), true );
-  utils::setAllConstant( mc->GetNuisanceParameters(), false );
-  utils::setAllConstant( mc->GetParametersOfInterest(), true );
+  RooStats::SetAllConstant( *mc->GetGlobalObservables(), true );
+  RooStats::SetAllConstant( *mc->GetNuisanceParameters(), false );
+  RooStats::SetAllConstant( *mc->GetParametersOfInterest(), true );
 
   // Fix nuisance narameters
   if ( vm.count("fixNP") ) {

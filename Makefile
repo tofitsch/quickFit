@@ -1,61 +1,116 @@
- # $Id: Makefile 227 2010-11-25 14:30:08Z krasznaa $
- ###########################################################################
- # @Project: SFrame - ROOT-based analysis framework for ATLAS              #
- # @Package: Core                                                          #
- #                                                                         #
- # @author Stefan Ask       <Stefan.Ask@cern.ch>           - Manchester    #
- # @author David Berge      <David.Berge@cern.ch>          - CERN          #
- # @author Johannes Haller  <Johannes.Haller@cern.ch>      - Hamburg       #
- # @author A. Krasznahorkay <Attila.Krasznahorkay@cern.ch> - CERN/Debrecen #
- #                                                                         #
- # Makefile compiling the SFrameCore library.                              #
- #                                                                         #
- ###########################################################################
+DEBUGFLAGS    = -g
+OPTFLAGS      = -O2 -std=c++11 -Wno-deprecated
+ifeq (debug,$(findstring debug,$(LIMITBUILD)))
+OPT           = $(DEBUGFLAGS)
+NOOPT         =
+else
+OPT           = $(OPTFLAGS)
+NOOPT         =
+endif
 
-# Makefile updated by Jared Vasquez on Jan 29th, 2017
-# Package information
-LIBRARY = quickFit
-OBJDIR  = obj
-DEPDIR  = $(OBJDIR)/dep
-SRCDIR  = src
-INCDIR  = inc
+# Compiler and flags -----------------------------------------------------------
+CC = g++
+
+ROOTCFLAGS = $(shell root-config --cflags)
+ROOTLIBS = $(shell root-config --libs --glibs)
+ROOTINC = $(shell root-config --incdir)
+
+CCFLAGS = -D STANDALONE $(ROOTCFLAGS) $(OPT) -Wall -fPIC
+LIBS = $(ROOTLIBS) -l RooFit -lRooFitCore -l RooStats -l Minuit -l Foam -lMathMore \
+       -lHistFactory -lXMLParser -lXMLIO -lNet -lSmatrix
 
 ifeq ($(shell root-config --platform), macosx)
 	BOOSTLIBS = -lboost_system-mt -lboost_filesystem-mt -lboost_program_options-mt -lboost_regex-mt
 else
-# Obsolete (HSG7 ROOT 5)
-	# BOOSTLIBS = -L/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/boost/boost-1.55.0-python2.7-x86_64-slc6-gcc48/boost-1.55.0-python2.7-x86_64-slc6-gcc48/lib/ -lboost_filesystem -lboost_program_options -lboost_regex -lboost_system
-	# BOOST_INC = -I/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/boost/boost-1.55.0-python2.7-x86_64-slc6-gcc48/boost-1.55.0-python2.7-x86_64-slc6-gcc48/include/
-
 	BOOSTLIBS = -L/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/boost/boost-1.60.0-python2.7-x86_64-slc6-gcc49/boost-1.60.0-python2.7-x86_64-slc6-gcc49/lib/ -lboost_filesystem -lboost_program_options -lboost_regex -lboost_system
 	BOOST_INC = -I/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/boost/boost-1.60.0-python2.7-x86_64-slc6-gcc49/boost-1.60.0-python2.7-x86_64-slc6-gcc49/include/
-	INCLUDES += $(BOOST_INC) 
 endif
 
 
-MOREROOTLIBS = -lRooFit -lRooFitCore -lRooStats -lHistFactory -lMinuit -lMathMore -lSmatrix
+# Library name -----------------------------------------------------------------
+LIBNAME=quick
+SONAME=lib$(LIBNAME).so
+
+# Linker and flags -------------------------------------------------------------
+LD = g++
+ROOTLDFLAGS   = $(shell root-config --ldflags)
+LDFLAGS       = $(ROOTLDFLAGS) $(OPT) -rdynamic -shared -fPIC 
+
+# Dictionaries filename --------------------------------------------------------
+DICTNAME=cintdictionary
+
+# Directory structure ----------------------------------------------------------
+SRC_DIR = src
+INC_DIR = inc
+LIB_DIR = lib
+PROG_DIR = app
+EXE_DIR = bin
+OBJ_DIR = obj
 
 
-# Include the library compilation rules
-include $(_DIRFIT)/Makefile.common
+# Useful shortcuts -------------------------------------------------------------
+SRCS = $(notdir $(shell ls $(SRC_DIR)/*.cxx|grep -v $(DICTNAME) ))
+SRCS += $(DICTNAME).cxx
+OBJS = $(SRCS:.cxx=.o)
+PROGS = $(notdir $(wildcard ${PROG_DIR}/*.cxx)) 
+EXES = $(PROGS:.cxx=)
+DEPS = $(OBJS:.o=.d)
 
-#
-# Rules for compiling the executable
-#
-# Reminder: $(ROOTLIBS) comes from Makefile.arch which is picked up from the ROOT
-# sources by Makefile.common...
-#
+# Classes with dicts -----------------------------------------------------------
+HEADERS = $(shell grep -l ClassDef ${INC_DIR}/*.h)
+DICTHDRS = $(notdir $(HEADERS))
 
-default:	all
+#Makefile Rules ---------------------------------------------------------------
+.PHONY: clean dirs dict obj lib exe
 
-all:	$(_BIN_PATH)/quickFit $(_BIN_PATH)/quickAsimov
+all: dirs dict obj lib exe
 
-$(_BIN_PATH)/%: 	$(OBJDIR)/%.o $(SHLIBFILE)
-			@echo "Linking " $@
-			@$(LD) $(LDFLAGS) -O2 $(OBJDIR)/$(notdir $@).o -L$(_LIB_PATH) -l$(LIBRARY) \
-			$(ROOTLIBS) $(MOREROOTLIBS) $(BOOSTLIBS) -o $@
+#---------------------------------------
 
-$(OBJDIR)/%.o:	app/%.cxx 
-		@echo "Compiling $<"
-		@mkdir -p $(OBJDIR)
-		@$(CXX) $(CXXFLAGS) -O2 -c $< -o $(OBJDIR)/$(notdir $@) $(INCLUDES)
+dirs:
+	@mkdir -p $(OBJ_DIR)
+	@mkdir -p $(LIB_DIR)
+	@mkdir -p $(EXE_DIR)
+
+#---------------------------------------
+
+dict: dirs 
+
+obj: dict 
+
+$(OBJ_DIR)/%.o : $(SRC_DIR)/%.cxx
+	@echo "Compiling $@"
+	@$(CC) $(CCFLAGS) -I $(INC_DIR) -c $< -MD -o $@
+
+$(SRC_DIR)/$(DICTNAME).cxx : $(HEADERS) $(INC_DIR)/LinkDef.h
+	@echo "Creating $@"
+	@rootcling -f $(SRC_DIR)/$(DICTNAME).cxx -c -p -s lib/$(DICTNAME) -I$(INC_DIR) -I$(ROOTINC) $(DICTHDRS) $(INC_DIR)/LinkDef.h
+
+$(OBJ_DIR)/$(DICTNAME).o : $(SRC_DIR)/$(DICTNAME).cxx
+	@echo "Compiling $@"
+	@$(CC) $(CCFLAGS) -I $(INC_DIR) -c $(SRC_DIR)/$(DICTNAME).cxx -MD -o $@
+#---------------------------------------
+
+-include $(addprefix $(OBJ_DIR)/,$(DEPS))
+lib: dirs ${LIB_DIR}/$(SONAME)
+${LIB_DIR}/$(SONAME):$(addprefix $(OBJ_DIR)/,$(OBJS))
+		@echo "Linking $@"
+		@$(LD) $(LDFLAGS) $(addprefix $(OBJ_DIR)/,$(OBJS)) $(SOFLAGS) -o $@ $(LIBS)
+
+#---------------------------------------
+
+exe: $(addprefix $(EXE_DIR)/,$(EXES))
+$(addprefix $(EXE_DIR)/,$(EXES)) : $(addprefix $(PROG_DIR)/,$(PROGS)) ${LIB_DIR}/$(SONAME)
+	@echo "Linking $@"
+	@$(CC) $< -o $@ $(CCFLAGS) -L $(LIB_DIR) -l $(LIBNAME) $(LIBS) $(BOOSTLIBS) -I $(INC_DIR) $(BOOST_INC)
+
+
+#---------------------------------------
+
+clean:
+	@rm -rf $(SRC_DIR)/$(DICTNAME).cxx
+	@rm -rf $(OBJ_DIR) 
+	@rm -rf $(EXE_DIR)
+	@rm -rf $(LIB_DIR)
+
+#---------------------------------------

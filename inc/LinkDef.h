@@ -22,8 +22,8 @@
 
 #pragma link C++ class fitTool+;
 #pragma link C++ class asimovUtil+;
-#pragma link C++ namespace utils+;
-#pragma link C++ namespace auxUtils+;
+#pragma link C++ class utils+;
+#pragma link C++ class auxUtils+;
 
 #pragma link C++ class RooFormulaVarExt+;
 #pragma link C++ class FlexibleInterpVarExt+;
