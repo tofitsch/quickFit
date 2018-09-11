@@ -34,25 +34,28 @@ quickFit -f filename.root -d dataset -p mu_ggH=1_-5_5,mu_VBF=1_-5_5 -o output.ro
 ```
 
 # quickAsimov
-Tool for creating Asimov dataset in input workspace
+Tool for creating Asimov dataset in input workspace. The installation is the same as for quickFit.
 
 ## How to use it
 
-Prepare an XML file looks like the follwoing
+Prepare an XML file looks like the follwoing:
 
 ```
 <!DOCTYPE Asimov  SYSTEM 'asimovUtil.dtd'>  
-<Asimov InputFile="my_fancy_input_workspace.root" OutputFile="my_fancier_output_workspace.root" >
-  <Action Name="Asimov_data_name" Setup="mu=1,..." Action="fit:savesnapshot:genasimov..." SnapshotNuis="conditionalNuis_1" SnapshotGlob="conditionalGlobs_1"/>
-  ...
+<Asimov InputFile="my_fancy_input_workspace.root" OutputFile="my_fancier_output_workspace.root" POI="mu" >
+  <Action Name="Prepare" Setup="" Action="nominalNuis:nominalGlobs"/>
+  <Action Name="Fit" Setup="mu=1_0_5" Action="fit:matchglob:savesnapshot" SnapshotNuis="conditionalNuis_1" SnapshotGlob="conditionalGlobs_1"/>
+  <Action Name="asimovData_1" Setup="mu=1" Action="genasimov:nominalGlobs"/>
 </Asimov>
 ```
-In the first line we provide the input and output path of the workspace we are trying to edit. If you would like to re-define the POI list, you can also list the POIs after the "POI"
+In the first line we provide the input and output path of the workspace we are trying to edit. If you would like to re-define the POI list, you can also list the POIs after the "POI" (otherwise omit the attribute).
 
 The first attribute *"Name"* provides a name for the Asimov dataset if it is to be created (otherwise it does not affect anything in the workspace and is only used for bookkeeping). The second attribute *"Setup"* introduces initial configurations for any parameters in the model (not just POIs). The syntax is exactly the same as for the "-p" option of quickFit.
-The third
+The third attribute *"Action"* provides a list of actions, indicated by the keywords summarized in the following table, to be performed. The actions are separated by colons.
+The forth attribute(s) provide the snapshot names to be saved. One can choose to save snapshots for global observables, nuisance parameters, POIs, or all together.
 
 | *Keyword* |*Meaning*|
+|-----------|---------|
 | *fit* | Performing a maximum likelihood fit |
 | *reset* | Reset all parameters to the states (initial values, ranges, and whether it is floating) before any actions in the current list are taken |
 | *raw* | Reset all parameters to the states before any actions (including those in previous lines) are taken |
@@ -62,3 +65,11 @@ The third
 | *matchglob* | Matching the global observable values to the corresponding NP ones. *N.B. this keyword should always be accompanied by "reset" at the end of action list* |
 | *savesnapshot* | Saving a snapshot, with names provided by the "SnapshotNuis" (for nuisance parameters), "SnapshotGlob" (for global observables), "SnapshotPOI" (for POIs), and/or "SnapshotAll" (for POIs, NPs, and global observables) attributes. *N.B. this keyword can only appear once in each action list* |
 | *(snapshot name)* | Load the snapshot with given name |
+
+Coming back to the example, after openning the workspace, we first loaded the nominal nuisance parameter and global observable values using two snapshots "nominalNuis" and "nominalGlobs" (assuming they exist in the input workspace, otherwise we need to create them first using "savesnapshot"), respectively. Then in the second "Action" line we perform a fit with "mu" floating, match the global observable values to the corresponding nuisance parameter ones, and then save snapshots for the best-fit nuisance parameters and global observables (these will be used together with the Asimov). Finally, in the third line, we generate Asimov, and load snapshot "nominalGlobs" to restore the nominal global observable values.
+
+Once the XML card is ready, we can run it with the following command
+```
+quickAsimov -x (my awesome XML card) -w (workspace name) -m (ModelConfig name) -d (dataset name)
+```
+Note it is of particular importance to correctly specify the dataset name, such that the program could fit to it.
