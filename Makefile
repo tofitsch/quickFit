@@ -100,10 +100,10 @@ ${LIB_DIR}/$(SONAME):$(addprefix $(OBJ_DIR)/,$(OBJS))
 #---------------------------------------
 
 exe: $(addprefix $(EXE_DIR)/,$(EXES))
-$(addprefix $(EXE_DIR)/,$(EXES)) : $(addprefix $(PROG_DIR)/,$(PROGS)) ${LIB_DIR}/$(SONAME)
+
+$(EXE_DIR)/% : $(PROG_DIR)/%.cxx ${LIB_DIR}/$(SONAME)
 	@echo "Linking $@"
 	@$(CC) $< -o $@ $(CCFLAGS) -L $(LIB_DIR) -l $(LIBNAME) $(LIBS) $(BOOSTLIBS) -I $(INC_DIR) $(BOOST_INC)
-
 
 #---------------------------------------
 
