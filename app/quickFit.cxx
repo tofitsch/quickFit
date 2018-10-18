@@ -260,7 +260,6 @@ int main( int argc, char** argv )
   fitter->setMinAlgo( (TString) _minAlgo );
   fitter->useHESSE( _useHESSE );
   fitter->useMINOS( _useMINOS );
-  fitter->saveFitResult( _saveFitResult);
   fitter->useSIMPLEX( _useSIMPLEX );
   fitter->setNLLOffset( _nllOffset );
   fitter->setTolerance( _minTolerance );
@@ -273,7 +272,7 @@ int main( int argc, char** argv )
   fitter->saveWorkspace( _saveWS );
   fitter->setFixStarCache( _fixStarCache );
   fitter->setExternalConstraint( &externalConstrSet );
-
+  fitter->saveFitResult( _saveFitResult);
   // Sanity checks on model 
   if (_checkWS) {
     cout << "Performing sanity checks on model..." << endl;
@@ -292,12 +291,30 @@ int main( int argc, char** argv )
 
   string STATMSG = (status) ? "\033[91m STATUS FAILED \033[0m" : "\033[92m STATUS OK \033[0m" ;
 
+
+  // Print summary 
+  cout << endl << "  Fit Summary of NPs (" << STATMSG << ")" << endl;
+  cout << "------------------------------------------------" << endl;
+
+
+  RooArgSet allNPs = *mc->GetNuisanceParameters();
+  for (RooLinkedListIter it = allNPs.iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
+    NP->Print();
+  }
+
+
   // Print summary 
   cout << endl << "  Fit Summary of POIs (" << STATMSG << ")" << endl;
   cout << "------------------------------------------------" << endl;
+
+
+
   for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
     POI->Print();
   }
+
+
+
 
   if (status) {
     cout << FAIL << endl;
