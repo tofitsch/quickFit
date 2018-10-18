@@ -14,13 +14,14 @@ class fitTool : public TObject{
   private:
     TString _minAlgo, _outputFile, _ssName;
     float _minTolerance;
-    bool _nllOffset, _useHESSE, _useMINOS, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors;
+    bool _nllOffset, _useHESSE, _useMINOS, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors,_saveFitResult;
     int _minStrat, _optConst, _printLevel, _nCPU; 
     RooArgSet *_externalConstraint;
   public:
     fitTool();
     void useHESSE( bool flag ) { _useHESSE = flag; };
     void useMINOS( bool flag ) { _useMINOS = flag; };
+    void saveFitResult( bool flag ) { _saveFitResult = flag; };
     void useSIMPLEX( bool flag ) { _useSIMPLEX = flag; };
     void setNLLOffset( bool flag ) { _nllOffset = flag; };
     void saveWorkspace( bool flag ) { _saveWS = flag; };

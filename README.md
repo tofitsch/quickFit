@@ -28,7 +28,12 @@ Including HESSE + MINOS fits
 quickFit -f filename.root -d dataset -p mu_ggH=1_-5_5,mu_VBF=1_-5_5 --hesse 1 --minos 1
 ```
 
-Outputting fit results to `output.root`
+Outputting nll fit results to `output.root`
 ```
 quickFit -f filename.root -d dataset -p mu_ggH=1_-5_5,mu_VBF=1_-5_5 -o output.root
+```
+
+Outputting full fit results to `output.root` 
+```
+quickFit -f filename.root -d dataset -p mu_ggH=1_-5_5,mu_VBF=1_-5_5 -o output.root --saveFitResult 1
 ```

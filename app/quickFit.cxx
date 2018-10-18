@@ -35,6 +35,8 @@ int _minStrategy = 1;
 int _optConst = 2;
 int _printLevel = 2;
 int _nCPU = 1;
+bool _saveFitResult = false;
+
 
 string OKGREEN = "\033[92m";
 string FAIL = "\033[91m";
@@ -72,6 +74,8 @@ int main( int argc, char** argv )
                          "Estimate errors with HESSE after fit" )
     ( "minos",         po::value<bool>(&_useMINOS)->default_value(_useMINOS),
                          "Get asymmetric errors with MINOS fit" )
+    ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
+                         "Save fit result" )
     ( "nllOffset",     po::value<bool>(&_nllOffset)->default_value(_nllOffset),         
                          "Set NLL offset" )
     ( "numCPU",      po::value<int>(&_nCPU)->default_value(_nCPU),
@@ -256,6 +260,7 @@ int main( int argc, char** argv )
   fitter->setMinAlgo( (TString) _minAlgo );
   fitter->useHESSE( _useHESSE );
   fitter->useMINOS( _useMINOS );
+  fitter->saveFitResult( _saveFitResult);
   fitter->useSIMPLEX( _useSIMPLEX );
   fitter->setNLLOffset( _nllOffset );
   fitter->setTolerance( _minTolerance );
