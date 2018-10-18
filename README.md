@@ -35,5 +35,5 @@ quickFit -f filename.root -d dataset -p mu_ggH=1_-5_5,mu_VBF=1_-5_5 -o output.ro
 
 Outputting full fit results to `output.root` 
 ```
-quickFit -f filename.root -d dataset -p mu_ggH=1_-5_5,mu_VBF=1_-5_5 -o output.root --saveFitResult 1
+quickFit -f filename.root -d dataset -p mu_ggH=1_-5_5,mu_VBF=1_-5_5 -o output.root --savefitresult 1
 ```
