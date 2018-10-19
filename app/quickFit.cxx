@@ -295,19 +295,6 @@ int main( int argc, char** argv )
   string STATMSG = (status) ? "\033[91m STATUS FAILED \033[0m" : "\033[92m STATUS OK \033[0m" ;
 
 
-<<<<<<< HEAD
-=======
-  // Print summary 
-  cout << endl << "  Fit Summary of NPs (" << STATMSG << ")" << endl;
-  cout << "------------------------------------------------" << endl;
-
-
-  RooArgSet allNPs = *mc->GetNuisanceParameters();
-  for (RooLinkedListIter it = allNPs.iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
-    NP->Print();
-  }
-
->>>>>>> e45104918d242ccc31f16788bf6c862ebda4a2eb
 
   // Print summary 
   cout << endl << "  Fit Summary of POIs (" << STATMSG << ")" << endl;
