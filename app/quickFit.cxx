@@ -35,7 +35,7 @@ int _minStrategy = 1;
 int _optConst = 2;
 int _printLevel = 2;
 int _nCPU = 1;
-bool _saveFitResult = false;
+bool _saveFitResult = true;
 
 
 string OKGREEN = "\033[92m";
@@ -188,11 +188,14 @@ int main( int argc, char** argv )
     for( unsigned int inp(0); inp < fixNPStrs.size(); inp++ ) {
       RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName( (TString) fixNPStrs[inp]);
       for (RooLinkedListIter it = fixNPs->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
-        cout << "   Fixing nuisance parameter " << NP->GetName() << endl;
+	cout << "   Fixing nuisance parameter " << NP->GetName() << " to value " << NP->getVal() <<endl;
         NP->setConstant( kTRUE );
       }
     }
   }
+
+
+
 
   // Set external PDF (should be save in the same workspace)
   RooArgSet externalConstrSet;
@@ -291,16 +294,6 @@ int main( int argc, char** argv )
 
   string STATMSG = (status) ? "\033[91m STATUS FAILED \033[0m" : "\033[92m STATUS OK \033[0m" ;
 
-
-  // Print summary 
-  cout << endl << "  Fit Summary of NPs (" << STATMSG << ")" << endl;
-  cout << "------------------------------------------------" << endl;
-
-
-  RooArgSet allNPs = *mc->GetNuisanceParameters();
-  for (RooLinkedListIter it = allNPs.iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
-    NP->Print();
-  }
 
 
   // Print summary 
