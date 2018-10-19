@@ -35,6 +35,8 @@ int _minStrategy = 1;
 int _optConst = 2;
 int _printLevel = 2;
 int _nCPU = 1;
+bool _saveFitResult = true;
+
 
 string OKGREEN = "\033[92m";
 string FAIL = "\033[91m";
@@ -72,6 +74,8 @@ int main( int argc, char** argv )
                          "Estimate errors with HESSE after fit" )
     ( "minos",         po::value<bool>(&_useMINOS)->default_value(_useMINOS),
                          "Get asymmetric errors with MINOS fit" )
+    ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
+                         "Save fit result" )
     ( "nllOffset",     po::value<bool>(&_nllOffset)->default_value(_nllOffset),         
                          "Set NLL offset" )
     ( "numCPU",      po::value<int>(&_nCPU)->default_value(_nCPU),
@@ -184,11 +188,14 @@ int main( int argc, char** argv )
     for( unsigned int inp(0); inp < fixNPStrs.size(); inp++ ) {
       RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName( (TString) fixNPStrs[inp]);
       for (RooLinkedListIter it = fixNPs->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
-        cout << "   Fixing nuisance parameter " << NP->GetName() << endl;
+	cout << "   Fixing nuisance parameter " << NP->GetName() << " to value " << NP->getVal() <<endl;
         NP->setConstant( kTRUE );
       }
     }
   }
+
+
+
 
   // Set external PDF (should be save in the same workspace)
   RooArgSet externalConstrSet;
@@ -268,7 +275,7 @@ int main( int argc, char** argv )
   fitter->saveWorkspace( _saveWS );
   fitter->setFixStarCache( _fixStarCache );
   fitter->setExternalConstraint( &externalConstrSet );
-
+  fitter->saveFitResult( _saveFitResult);
   // Sanity checks on model 
   if (_checkWS) {
     cout << "Performing sanity checks on model..." << endl;
@@ -287,12 +294,20 @@ int main( int argc, char** argv )
 
   string STATMSG = (status) ? "\033[91m STATUS FAILED \033[0m" : "\033[92m STATUS OK \033[0m" ;
 
+
+
   // Print summary 
   cout << endl << "  Fit Summary of POIs (" << STATMSG << ")" << endl;
   cout << "------------------------------------------------" << endl;
+
+
+
   for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
     POI->Print();
   }
+
+
+
 
   if (status) {
     cout << FAIL << endl;

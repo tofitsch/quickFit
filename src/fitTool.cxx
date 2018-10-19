@@ -16,6 +16,7 @@ fitTool::fitTool() {
   _saveWS = false;
   _externalConstraint = NULL;
   _saveErrors = false;
+  _saveFitResult = false;
 }
 
 using namespace std;
@@ -184,9 +185,9 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     TFile *tout = new TFile( _outputFile, "RECREATE" );
     tout->cd();
 
-    if(status!=-1){
+    if(_saveFitResult&&(status!=-1)){
       RooFitResult *result = minim.save("fitResult","Fit Results");
-      result->Write();
+      result->Write();//zirui
     }
     // Get important values to save
     double nllVal = nll->getVal();
