@@ -5,6 +5,7 @@
 
 #include "fitTool.h"
 #include "asimovTool.h"
+#include "limitTool.h"
 
 #include "RooFormulaVarExt.h"
 #include "FlexibleInterpVarExt.h"
@@ -26,6 +27,7 @@
 
 #pragma link C++ class fitTool+;
 #pragma link C++ class asimovTool+;
+#pragma link C++ class limitTool+;
 
 #pragma link C++ class RooFormulaVarExt+;
 #pragma link C++ class FlexibleInterpVarExt+;
