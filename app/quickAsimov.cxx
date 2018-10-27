@@ -6,7 +6,7 @@
 
 #include "fitTool.h"
 #include "auxUtils.h"
-#include "asimovUtil.h"
+#include "asimovTool.h"
 
 std::string _inputFile = "";
 std::string _minAlgo  = "Minuit2";
@@ -169,7 +169,7 @@ int main( int argc, char** argv )
   }
 
   // Setup Asimov handler
-  unique_ptr<asimovUtil> asimovHandler(new asimovUtil(fitter));
+  unique_ptr<asimovTool> asimovHandler(new asimovTool(fitter));
   while ( node != 0 ){
     TString nodeName=node->GetNodeName();
     if(nodeName=="Action"){

@@ -1,9 +1,10 @@
 /* Add your custom classes in this file */
 /* Remember also to modify inc/rooCommon.h */
-#include "asimovUtil.h"
 #include "utils.h"
 #include "auxUtils.h"
+
 #include "fitTool.h"
+#include "asimovTool.h"
 
 #include "RooFormulaVarExt.h"
 #include "FlexibleInterpVarExt.h"
@@ -20,10 +21,11 @@
 
 #pragma link C++ nestedclass;
 
-#pragma link C++ class fitTool+;
-#pragma link C++ class asimovUtil+;
 #pragma link C++ class utils+;
 #pragma link C++ class auxUtils+;
+
+#pragma link C++ class fitTool+;
+#pragma link C++ class asimovTool+;
 
 #pragma link C++ class RooFormulaVarExt+;
 #pragma link C++ class FlexibleInterpVarExt+;
