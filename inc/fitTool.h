@@ -11,33 +11,34 @@ using namespace RooFit;
 using namespace RooStats;
 
 class fitTool : public TObject{
-  private:
-    TString _minAlgo, _outputFile, _ssName;
-    float _minTolerance;
-    bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors;
-    int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS; 
-    RooArgSet *_externalConstraint, *_paramList;
-  public:
-    fitTool();
-    void useHESSE( bool flag ) { _useHESSE = flag; };
-    void useMINOS( int flag ) { _useMINOS = flag; };
-    void useSIMPLEX( bool flag ) { _useSIMPLEX = flag; };
-    void setNLLOffset( bool flag ) { _nllOffset = flag; };
-    void saveWorkspace( bool flag ) { _saveWS = flag; };
-    void saveErrors( bool flag ) { _saveErrors = flag; };
-    void setFixStarCache( bool flag ) { _fixStarCache = flag; };
-    void setTolerance( float val ) { _minTolerance = val; };
-    void setNCPU( int val ) { _nCPU = val; };
-    void setStrategy( int val ) { _minStrat = val; };
-    void setOptConst( int val ) { _optConst = val; };
-    void setPrintLevel( int val ) { _printLevel = val; };
-    void setOutputFile( TString str ) { _outputFile = str; };
-    void setSnapshotName( TString str ) { _ssName = str; };
-    void setMinAlgo( TString str ) { _minAlgo = str; };
-    void setExternalConstraint( RooArgSet* set ) { _externalConstraint = set; };
-    void setParamList( RooArgSet* set ) { _paramList = set; };
-    bool checkModel(const RooStats::ModelConfig &model, bool throwOnFail=false) ;
-    int profileToData(ModelConfig *mc, RooAbsData *data);
+private:
+  TString _minAlgo, _outputFile, _ssName;
+  float _minTolerance;
+  bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors;
+  int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS; 
+  RooArgSet *_externalConstraint, *_paramList;
+public:
+  fitTool();
+  void useHESSE( bool flag ) { _useHESSE = flag; };
+  void useMINOS( int flag ) { _useMINOS = flag; };
+  void useSIMPLEX( bool flag ) { _useSIMPLEX = flag; };
+  void setNLLOffset( bool flag ) { _nllOffset = flag; };
+  void saveWorkspace( bool flag ) { _saveWS = flag; };
+  void saveErrors( bool flag ) { _saveErrors = flag; };
+  void setFixStarCache( bool flag ) { _fixStarCache = flag; };
+  void setTolerance( float val ) { _minTolerance = val; };
+  void setNCPU( int val ) { _nCPU = val; };
+  void setStrategy( int val ) { _minStrat = val; };
+  void setOptConst( int val ) { _optConst = val; };
+  void setPrintLevel( int val ) { _printLevel = val; };
+  void setOutputFile( TString str ) { _outputFile = str; };
+  void setSnapshotName( TString str ) { _ssName = str; };
+  void setMinAlgo( TString str ) { _minAlgo = str; };
+  void setExternalConstraint( RooArgSet* set ) { _externalConstraint = set; };
+  void setParamList( RooArgSet* set ) { _paramList = set; };
+  bool checkModel(const RooStats::ModelConfig &model, bool throwOnFail=false) ;
+  int profileToData(ModelConfig *mc, RooAbsData *data);
+  int minimize(RooAbsReal* nll, ModelConfig *mc);
   ClassDef(fitTool, 1);
 };
 

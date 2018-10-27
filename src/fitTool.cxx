@@ -149,18 +149,21 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
   double t_real_ = timer1.RealTime()/60.;
   printf("   NLL built in %.2f min (cpu), %.2f min (real)\n", t_cpu_, t_real_);
 
-  //ROOT::Math::MinimizerOptions::SetDefaultTolerance( _minTolerance / 0.001 );
-  
+  return minimize(nll, mc);
+}
+
+int fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
   RooMinimizer minim(*nll);
   minim.setStrategy( _minStrat );
   minim.setPrintLevel( _printLevel-1 );
+  if (_printLevel < 0) RooMsgService::instance().setGlobalKillBelow(RooFit::FATAL);
   minim.setProfile(); /* print out time */
   minim.setEps( _minTolerance / 0.001 );
   minim.setOffsetting( _nllOffset );
   if (_optConst > 0) minim.optimizeConst( _optConst );
 
   // Line suggested by Stefan, to avoid running out function calls when there are many parameters
-  minim.setMaxFunctionCalls(5000*pdf->getVariables()->getSize());
+  minim.setMaxFunctionCalls(5000*mc->GetPdf()->getVariables()->getSize());
   
   int status = 0;
   
@@ -217,8 +220,8 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     for (RooLinkedListIter it = mc->GetParametersOfInterest()->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
       muMap[POI->GetName()] = POI->getVal();
       if (_saveErrors) {
-	  muErrorUpMap[POI->GetName()] = POI->getErrorHi();
-	  muErrorDownMap[POI->GetName()] = POI->getErrorLo();
+	muErrorUpMap[POI->GetName()] = POI->getErrorHi();
+	muErrorDownMap[POI->GetName()] = POI->getErrorLo();
       }
     }
     
@@ -229,8 +232,8 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     for (RooLinkedListIter it = mc->GetParametersOfInterest()->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
       nllTree->Branch( POI->GetName(), &(muMap[POI->GetName()]) );
       if (_saveErrors) {
-	  nllTree->Branch((std::string(POI->GetName()) + "__up").c_str(), &(muErrorUpMap[POI->GetName()]));
-	  nllTree->Branch((std::string(POI->GetName()) + "__down").c_str(), &(muErrorDownMap[POI->GetName()]));
+	nllTree->Branch((std::string(POI->GetName()) + "__up").c_str(), &(muErrorUpMap[POI->GetName()]));
+	nllTree->Branch((std::string(POI->GetName()) + "__down").c_str(), &(muErrorDownMap[POI->GetName()]));
       }
     }
 
@@ -239,12 +242,9 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     if (_saveWS) {
       RooArgSet everything;
       utils::collectEverything(mc, &everything);
-      w->saveSnapshot( _ssName, everything);
-      w->Write();
+      mc->GetWS()->saveSnapshot( _ssName, everything);
+      mc->GetWS()->Write();
     }
   }
-
   return status;
 }
-
-
