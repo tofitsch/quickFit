@@ -35,10 +35,7 @@ int _minStrategy = 1;
 int _optConst = 2;
 int _printLevel = 2;
 int _nCPU = 1;
-
-string OKGREEN = "\033[92m";
-string FAIL = "\033[91m";
-string ENDC = "\033[0m";
+bool _saveFitResult = true;
 
 int main( int argc, char** argv )
 {
@@ -72,6 +69,8 @@ int main( int argc, char** argv )
                          "Estimate errors with HESSE after fit" )
     ( "minos",         po::value<int>(&_useMINOS)->default_value(_useMINOS),
                          "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs)" )
+    ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
+                         "Save fit result" )
     ( "nllOffset",     po::value<bool>(&_nllOffset)->default_value(_nllOffset),         
                          "Set NLL offset" )
     ( "numCPU",      po::value<int>(&_nCPU)->default_value(_nCPU),
@@ -184,11 +183,14 @@ int main( int argc, char** argv )
     for( unsigned int inp(0); inp < fixNPStrs.size(); inp++ ) {
       RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName( (TString) fixNPStrs[inp]);
       for (RooLinkedListIter it = fixNPs->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
-        cout << "   Fixing nuisance parameter " << NP->GetName() << endl;
+	cout << "   Fixing nuisance parameter " << NP->GetName() << " to value " << NP->getVal() <<endl;
         NP->setConstant( kTRUE );
       }
     }
   }
+
+
+
 
   // Set external PDF (should be save in the same workspace)
   RooArgSet externalConstrSet;
@@ -196,7 +198,7 @@ int main( int argc, char** argv )
     std::vector<std::string> externalConstrStrs = auxUtils::Tokenize( _externalConstraint, "," );
     for ( auto externalConstrName : externalConstrStrs )
       if ( ws->pdf(externalConstrName.c_str()) ) externalConstrSet.add(*ws->pdf(externalConstrName.c_str()));
-      else cout << FAIL << "External constraint " << externalConstrName << " not in workspace. Skipping." << ENDC <<endl;
+      else cout << auxUtils::FAIL << "External constraint " << externalConstrName << " not in workspace. Skipping." << auxUtils::ENDC <<endl;
   }
   
   // Prepare parameters of interest
@@ -210,7 +212,7 @@ int main( int argc, char** argv )
 
       // check if variable is in workspace
       if (not ws->var(poiName))  {
-        cout << FAIL << "Variable " << poiName << " not in workspace. Skipping." << ENDC << endl;
+        cout << auxUtils::FAIL << "Variable " << poiName << " not in workspace. Skipping." << auxUtils::ENDC << endl;
         continue;
       }
 
@@ -270,7 +272,8 @@ int main( int argc, char** argv )
   fitter->setFixStarCache( _fixStarCache );
   fitter->setExternalConstraint( &externalConstrSet );
   fitter->setParamList( &fitPOIs );
-  
+  fitter->saveFitResult( _saveFitResult);
+
   // Sanity checks on model 
   if (_checkWS) {
     cout << "Performing sanity checks on model..." << endl;
@@ -292,13 +295,15 @@ int main( int argc, char** argv )
   // Print summary 
   cout << endl << "  Fit Summary of POIs (" << STATMSG << ")" << endl;
   cout << "------------------------------------------------" << endl;
-  fitPOIs.Print("V");
+  for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
+    POI->Print();
+  }
 
   if (status) {
-    cout << FAIL << endl;
+    cout << auxUtils::FAIL << endl;
     cout << "   *****************************************" << endl;
     cout << "          WARNING: Fit status failed.       " << endl;
-    cout << "   *****************************************" << ENDC << endl;
+    cout << "   *****************************************" << auxUtils::ENDC << endl;
   }
 
   cout << endl;

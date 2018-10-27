@@ -28,9 +28,13 @@ Including HESSE + MINOS fits
 quickFit -f filename.root -d dataset -p mu_ggH=1_-5_5,mu_VBF=1_-5_5 --hesse 1 --minos 1
 ```
 
-Outputting fit results to `output.root`
+Outputting nll fit results to `output.root`
 ```
 quickFit -f filename.root -d dataset -p mu_ggH=1_-5_5,mu_VBF=1_-5_5 -o output.root
+```
+Outputting full fit results to `output.root` (default argument for "-savefitresult" is 1)
+```
+quickFit -f filename.root -d dataset -p mu_ggH=1_-5_5,mu_VBF=1_-5_5 -o output.root --savefitresult 1
 ```
 
 # quickAsimov
@@ -73,3 +77,18 @@ Once the XML card is ready, we can run it with the following command
 quickAsimov -x (my awesome XML card) -w (workspace name) -m (ModelConfig name) -d (dataset name)
 ```
 Note it is of particular importance to correctly specify the dataset name, such that the program could fit to it.
+
+# quickLimit
+Tool for calculating asymptotic CLs limit. The algorithm is from Aaron Armbruster (aaron.james.armbruster@cern.ch).
+
+## How to use it
+
+The syntax is very similiar to quickFit:
+```
+quickLimit -f filename.root -w workspace -m ModelConfig -d dataset -p mu -o output.root
+```
+The main differences are the following
+   - An root output file has to be provided. It will be used to save the limit results in histograms. A txt file with ".root" replaced with ".txt" saving the limit results will also be produced.
+   - The limit program can only process one POI. If "-p" is used, the first POI in the list is used for limit setting. You can still use this argument to configure other POIs. If not provided, the first POI as saved in the ModelConfig will be used.
+
+

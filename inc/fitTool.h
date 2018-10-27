@@ -14,7 +14,7 @@ class fitTool : public TObject{
 private:
   TString _minAlgo, _outputFile, _ssName;
   float _minTolerance;
-  bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors;
+  bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult;
   int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS; 
   RooArgSet *_externalConstraint, *_paramList;
 public:
@@ -25,6 +25,7 @@ public:
   void setNLLOffset( bool flag ) { _nllOffset = flag; };
   void saveWorkspace( bool flag ) { _saveWS = flag; };
   void saveErrors( bool flag ) { _saveErrors = flag; };
+  void saveFitResult( bool flag ) { _saveFitResult = flag; };
   void setFixStarCache( bool flag ) { _fixStarCache = flag; };
   void setTolerance( float val ) { _minTolerance = val; };
   void setNCPU( int val ) { _nCPU = val; };

@@ -21,6 +21,7 @@ fitTool::fitTool() {
   _externalConstraint = NULL;
   _paramList = NULL;
   _saveErrors = false;
+  _saveFitResult = false;
 }
 
 using namespace std;
@@ -208,9 +209,9 @@ int fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
     TFile *tout = new TFile( _outputFile, "RECREATE" );
     tout->cd();
 
-    if(status!=-1){
+    if(_saveFitResult&&(status!=-1)){
       RooFitResult *result = minim.save("fitResult","Fit Results");
-      result->Write();
+      result->Write();//zirui
     }
     // Get important values to save
     double nllVal = nll->getVal();
