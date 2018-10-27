@@ -2,6 +2,10 @@
 
 ClassImp(auxUtils)
 
+string auxUtils::OKGREEN = "\033[92m";
+string auxUtils::FAIL = "\033[91m";
+string auxUtils::ENDC = "\033[0m";
+
 std::vector<std::string> auxUtils::Tokenize(const std::string& str, const std::string& delimiters) {
   std::vector<std::string> tokens;
 

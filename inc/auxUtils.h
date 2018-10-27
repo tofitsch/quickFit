@@ -18,6 +18,10 @@ public:
   static TString getAttributeValue( TXMLNode* rootNode, TString attributeKey, bool allowEmpty=false, TString defaultStr="");
   static void printTitle(TString titleText, TString separator, int width=10);
   static void alertAndAbort(TString msg);
+
+  static string OKGREEN;
+  static string FAIL;
+  static string ENDC;
   
   ClassDef(auxUtils, 0);
 };
