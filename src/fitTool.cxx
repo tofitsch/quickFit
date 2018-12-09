@@ -182,8 +182,8 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
   if ( _outputFile != "" ) { 
     cout << endl << "Saving results to " << _outputFile << endl;
     // Create output file and save fit results
-    TFile *tout = new TFile( _outputFile, "RECREATE" );
-    tout->cd();
+    TFile *fout = new TFile( _outputFile, "RECREATE" );
+    fout->cd();
 
     if(_saveFitResult&&(status!=-1)){
       RooFitResult *result = minim.save("fitResult","Fit Results");
@@ -222,6 +222,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
       w->saveSnapshot( _ssName, everything);
       w->Write();
     }
+    fout->Close();
   }
 
   return status;
