@@ -206,8 +206,8 @@ int fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
   if ( _outputFile != "" ) { 
     cout << endl << "Saving results to " << _outputFile << endl;
     // Create output file and save fit results
-    TFile *tout = new TFile( _outputFile, "RECREATE" );
-    tout->cd();
+    TFile *fout = new TFile( _outputFile, "RECREATE" );
+    fout->cd();
 
     if(_saveFitResult&&(status!=-1)){
       RooFitResult *result = minim.save("fitResult","Fit Results");
@@ -246,6 +246,7 @@ int fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
       mc->GetWS()->saveSnapshot( _ssName, everything);
       mc->GetWS()->Write();
     }
+    fout->Close();
   }
   return status;
 }
