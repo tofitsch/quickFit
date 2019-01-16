@@ -748,7 +748,8 @@ int limitTool::minimize(RooNLLVar* nll)
   nrMinimize++;
   RooAbsReal* fcn = (RooAbsReal*)nll;
   if(!_fitter) return minimize(fcn);
-  return _fitter->minimize(fcn, mc);
+  unique_ptr<RooFitResult> result(_fitter->minimize(fcn, mc));
+  return (result.get()==NULL)?-1:result->status();
 }
 
 int limitTool::minimize(RooAbsReal* fcn)

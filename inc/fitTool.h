@@ -39,7 +39,7 @@ public:
   void setParamList( RooArgSet* set ) { _paramList = set; };
   bool checkModel(const RooStats::ModelConfig &model, bool throwOnFail=false) ;
   int profileToData(ModelConfig *mc, RooAbsData *data);
-  int minimize(RooAbsReal* nll, ModelConfig *mc);
+  RooFitResult* minimize(RooAbsReal* nll, ModelConfig *mc);
   ClassDef(fitTool, 1);
 };
 
