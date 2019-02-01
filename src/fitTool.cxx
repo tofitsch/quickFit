@@ -250,6 +250,51 @@ RooFitResult* fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
       status += minim.minos( *mc->GetParametersOfInterest() );
     }
   }
-  
-  return minim.save("fitResult","Fit Results");
+
+  if ( _outputFile != "" ) { 
+    cout << endl << "Saving results to " << _outputFile << endl;
+    // Create output file and save fit results
+    TFile *fout = new TFile( _outputFile, "RECREATE" );
+    fout->cd();
+
+    if(_saveFitResult&&(status!=-1)){
+      RooFitResult *result = minim.save("fitResult","Fit Results");
+      result->Write();//zirui
+    }
+    // Get important values to save
+    double nllVal = nll->getVal();
+    std::map<std::string, double> muMap;
+    std::map<std::string, double> muErrorUpMap;
+    std::map<std::string, double> muErrorDownMap;
+    for (RooLinkedListIter it = mc->GetParametersOfInterest()->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
+      muMap[POI->GetName()] = POI->getVal();
+      if (_saveErrors) {
+	muErrorUpMap[POI->GetName()] = POI->getErrorHi();
+	muErrorDownMap[POI->GetName()] = POI->getErrorLo();
+      }
+    }
+    
+    // Save values to TTree
+    TTree *nllTree = new TTree("nllscan", "nllscan");
+    nllTree->Branch( "status", &status);
+    nllTree->Branch( "nll", &nllVal);
+    for (RooLinkedListIter it = mc->GetParametersOfInterest()->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
+      nllTree->Branch( POI->GetName(), &(muMap[POI->GetName()]) );
+      if (_saveErrors) {
+	nllTree->Branch((std::string(POI->GetName()) + "__up").c_str(), &(muErrorUpMap[POI->GetName()]));
+	nllTree->Branch((std::string(POI->GetName()) + "__down").c_str(), &(muErrorDownMap[POI->GetName()]));
+      }
+    }
+
+    nllTree->Fill();
+    nllTree->Write();
+    if (_saveWS) {
+      RooArgSet everything;
+      utils::collectEverything(mc, &everything);
+      mc->GetWS()->saveSnapshot( _ssName, everything);
+      mc->GetWS()->Write();
+    }
+    fout->Close();
+  }
+  return status;
 }
