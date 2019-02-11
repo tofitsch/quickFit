@@ -274,7 +274,7 @@ int main( int argc, char** argv )
   fitter->setFixStarCache( _fixStarCache );
   
   // Set fit options
-  limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, initial_guess);
+  limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, _initial_guess);
   
   // Fitting 
   TStopwatch timer;
