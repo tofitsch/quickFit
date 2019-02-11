@@ -4,7 +4,7 @@ ClassImp(limitTool)
 //////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////
 
-limitTool::limitTool(RooWorkspace* w_, ModelConfig* mc_, RooDataSet* data_, fitTool *fitter, RooRealVar* firstPOI) {
+limitTool::limitTool(RooWorkspace* w_, ModelConfig* mc_, RooDataSet* data_, fitTool *fitter, RooRealVar* firstPOI, double* initial_guess) {
   betterBands           = 1; // (recommendation = 1) improve bands by using a more appropriate asimov dataset for those points
   betterNegativeBands   = 0; // (recommendation = 0) improve also the negative bands
   profileNegativeAtZero = 0; // (recommendation = 0) profile asimov for negative bands at zero
@@ -37,6 +37,7 @@ limitTool::limitTool(RooWorkspace* w_, ModelConfig* mc_, RooDataSet* data_, fitT
   data = data_;
   _fitter=fitter;
   _firstPOI=firstPOI;
+  _initial_guess=initial_guess;
 }
 
 void limitTool::runAsymptoticsCLs(string outputFileName, const char* asimovDataName, double CL)
@@ -81,7 +82,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char* asimovDataN
   target_CLs=1-CL;
 
   
-  double med_limit = doExp ? getLimit(asimov_0_nll, 1.0) : 1.0;
+  double med_limit = doExp ? getLimit(asimov_0_nll, _initial_guess) : 1.0;
   int med_status=global_status;
 
   double sigma = med_limit/sqrt(3.84); // pretty close

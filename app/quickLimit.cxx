@@ -34,6 +34,7 @@ int _minStrategy = 0;
 int _optConst = 2;
 int _printLevel = -1;
 int _nCPU = 1;
+double _initial_guess = 1;
 
 string OKGREEN = "\033[92m";
 string FAIL = "\033[91m";
@@ -95,6 +96,8 @@ int main( int argc, char** argv )
                          "Perform sanity checks on workspace before fit." )
     ( "fixStarCache",  po::value<bool>(&_fixStarCache)->default_value(_fixStarCache),
                          "Fix cache in RooStarMomentMorph." )
+    ( "initialGuess",  po::value<double>(&_initial_guess)->default_value(_initial_guess),
+                         "Initial guess of expected limit." )
     ;
 
   po::variables_map vm;
@@ -271,7 +274,7 @@ int main( int argc, char** argv )
   fitter->setFixStarCache( _fixStarCache );
   
   // Set fit options
-  limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI);
+  limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, initial_guess);
   
   // Fitting 
   TStopwatch timer;

@@ -169,6 +169,7 @@ class limitTool : public TObject{
   int global_status;
   double target_CLs;
   fitTool* _fitter;
+  double _initial_guess;
   
  public:
   //for compilation
