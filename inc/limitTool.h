@@ -173,7 +173,7 @@ class limitTool : public TObject{
   
  public:
   //for compilation
-  limitTool(RooWorkspace* w, ModelConfig* mc, RooDataSet* data, fitTool *fitter=NULL, RooRealVar* firstPOI=NULL);
+  limitTool(RooWorkspace* w, ModelConfig* mc, RooDataSet* data, fitTool *fitter=NULL, RooRealVar* firstPOI=NULL, double initial_guess);
 
   //main
   void runAsymptoticsCLs(string outputFileName, const char* asimovDataName="", double CL = 0.95);
