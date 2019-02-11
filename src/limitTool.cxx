@@ -1139,7 +1139,7 @@ RooDataSet* limitTool::makeAsimovData(bool doConditional, RooNLLVar* conditionin
   muStrProf << "_" << mu_val_profile;
   if (mu_prof_str) *mu_prof_str = muStrProf.str();
 
-  RooRealVar* mu = (RooRealVar*)mc->GetParametersOfInterest()->first();//w->var("mu");
+  RooRealVar* mu = _firstPOI;
   mu->setVal(mu_val);
 
   RooArgSet mc_obs = *mc->GetObservables();
