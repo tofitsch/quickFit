@@ -4,7 +4,7 @@ ClassImp(limitTool)
 //////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////
 
-limitTool::limitTool(RooWorkspace* w_, ModelConfig* mc_, RooDataSet* data_, fitTool *fitter, RooRealVar* firstPOI, double* initial_guess) {
+limitTool::limitTool(RooWorkspace* w_, ModelConfig* mc_, RooDataSet* data_, fitTool *fitter, RooRealVar* firstPOI, double initial_guess) {
   betterBands           = 1; // (recommendation = 1) improve bands by using a more appropriate asimov dataset for those points
   betterNegativeBands   = 0; // (recommendation = 0) improve also the negative bands
   profileNegativeAtZero = 0; // (recommendation = 0) profile asimov for negative bands at zero
