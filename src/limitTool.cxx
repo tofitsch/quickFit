@@ -500,9 +500,10 @@ void limitTool::doPredictiveFit(RooNLLVar* nll, double mu1, double mu2, double m
 
 RooNLLVar* limitTool::createNLL(RooDataSet* _data)
 {
-  RooArgSet nuis = *mc->GetNuisanceParameters();
-  RooNLLVar* nll = (RooNLLVar*)mc->GetPdf()->createNLL(*_data, Constrain(nuis));
-  return nll;
+  // RooArgSet nuis = *mc->GetNuisanceParameters();
+  // RooNLLVar* nll = (RooNLLVar*)mc->GetPdf()->createNLL(*_data, Constrain(nuis));
+  // return nll;
+  return (RooNLLVar*)_fitter->createNLL(mc, _data);
 }
 
 double limitTool::getNLL(RooNLLVar* nll)
@@ -749,8 +750,8 @@ int limitTool::minimize(RooNLLVar* nll)
   nrMinimize++;
   RooAbsReal* fcn = (RooAbsReal*)nll;
   if(!_fitter) return minimize(fcn);
-  unique_ptr<RooFitResult> result(_fitter->minimize(fcn, mc));
-  return (result.get()==NULL)?-1:result->status();
+  _fitter->minimize(fcn, mc);
+  return _fitter->status();
 }
 
 int limitTool::minimize(RooAbsReal* fcn)

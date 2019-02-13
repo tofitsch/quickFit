@@ -35,10 +35,7 @@ int _optConst = 2;
 int _printLevel = -1;
 int _nCPU = 1;
 double _initial_guess = 1;
-
-string OKGREEN = "\033[92m";
-string FAIL = "\033[91m";
-string ENDC = "\033[0m";
+bool _saveFitResult = false;
 
 int main( int argc, char** argv )
 {
@@ -51,15 +48,15 @@ int main( int argc, char** argv )
     ( "outputFile,o",  po::value<std::string>(&_outputFile), "Save fit results to output TFile (REQUIRED)" )
 
     ( "dataName,d",    po::value<std::string>(&_dataName)->default_value(_dataName),   
-                         "Name of the dataset" )
+      "Name of the dataset" )
     ( "wsName,w",      po::value<std::string>(&_wsName)->default_value(_wsName),
-                         "Name of the workspace" )
+      "Name of the workspace" )
     ( "mcName,m",      po::value<std::string>(&_mcName)->default_value(_mcName), 
-                         "Name of the model config" )
+      "Name of the model config" )
     ( "snapshot,s",    po::value<std::string>(&_snapshot)->default_value(_snapshot), 
-                         "Load snapshot from workspace" )
+      "Load snapshot from workspace" )
     ( "ssname,k",      po::value<std::string>(&_ssname)->default_value(_ssname), 
-                         "Name of snapshot to save to output workspace" )
+      "Name of snapshot to save to output workspace" )
     // Model Options
     ( "poi,p",         po::value<std::string>(&_poiStr),     "Specify POIs to be used in fit" )
 
@@ -67,65 +64,67 @@ int main( int argc, char** argv )
 
     // Fit Options
     ( "simplex",       po::value<bool>(&_useSIMPLEX)->default_value(_useSIMPLEX),
-                         "Estimate central values with SIMPLEX" )
+      "Estimate central values with SIMPLEX" )
     ( "hesse",         po::value<bool>(&_useHESSE)->default_value(_useHESSE),
-                         "Estimate errors with HESSE after fit" )
+      "Estimate errors with HESSE after fit" )
     ( "minos",         po::value<int>(&_useMINOS)->default_value(_useMINOS),
-                         "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs)" )
+      "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs)" )
     ( "nllOffset",     po::value<bool>(&_nllOffset)->default_value(_nllOffset),         
-                         "Set NLL offset" )
+      "Set NLL offset" )
     ( "numCPU",      po::value<int>(&_nCPU)->default_value(_nCPU),
-                         "Set number of CPUs for fit" )
+      "Set number of CPUs for fit" )
     ( "minStrat",      po::value<int>(&_minStrategy)->default_value(_minStrategy),
-                         "Set minimizer strategy" )
+      "Set minimizer strategy" )
     ( "optConst",      po::value<int>(&_optConst)->default_value(_optConst),
-                         "Set optimize constant" ) ( "printLevel",    po::value<int>(&_printLevel)->default_value(_printLevel),
-                         "Set minimizer print level" )
+      "Set optimize constant" ) ( "printLevel",    po::value<int>(&_printLevel)->default_value(_printLevel),
+				  "Set minimizer print level" )
     ( "minTolerance",  po::value<float>(&_minTolerance)->default_value(_minTolerance),
-                         "Set minimizer tolerance" )
+      "Set minimizer tolerance" )
     ( "saveWS",        po::value<bool>(&_saveWS)->default_value(_saveWS),
-                         "Save postfit workspace to the output file" )
+      "Save postfit workspace to the output file" )
     ( "externalConstraint",        po::value<std::string>(&_externalConstraint)->default_value(_externalConstraint),
-                         "Name of external constraint pdf to be included in the fit. If there are multiple of them, use comma to separate." )
+      "Name of external constraint pdf to be included in the fit. If there are multiple of them, use comma to separate." )
     ( "saveErrors",    po::value<bool>(&_saveErrors)->default_value(_saveErrors),
-                         "Save errors in the TTree" )
+      "Save errors in the TTree" )
     // Other
     ( "help,h",          "Print help message")
 
     ( "checkWS",       po::value<bool>(&_checkWS)->default_value(_checkWS),
-                         "Perform sanity checks on workspace before fit." )
+      "Perform sanity checks on workspace before fit." )
     ( "fixStarCache",  po::value<bool>(&_fixStarCache)->default_value(_fixStarCache),
-                         "Fix cache in RooStarMomentMorph." )
+      "Fix cache in RooStarMomentMorph." )
     ( "initialGuess",  po::value<double>(&_initial_guess)->default_value(_initial_guess),
-                         "Initial guess of expected limit." )
+      "Initial guess of expected limit." )
+    ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
+      "Save fit result" )
     ;
 
   po::variables_map vm;
   try
-  {
-    po::store( po::command_line_parser( argc, argv ).options( desc ).run(), vm );
-    po::notify( vm );
-  }
+    {
+      po::store( po::command_line_parser( argc, argv ).options( desc ).run(), vm );
+      po::notify( vm );
+    }
   catch ( std::exception& ex )
-  {
-    std::cerr << "Invalid options: " << ex.what() << std::endl;
-    std::cout << "Invalid options: " << ex.what() << std::endl;
-    std::cout << "Use manager --help to get a list of all the allowed options"  << std::endl;
-    return 999;
-  }
+    {
+      std::cerr << "Invalid options: " << ex.what() << std::endl;
+      std::cout << "Invalid options: " << ex.what() << std::endl;
+      std::cout << "Use manager --help to get a list of all the allowed options"  << std::endl;
+      return 999;
+    }
   catch ( ... )
-  {
-    std::cerr << "Unidentified error parsing options." << std::endl;
-    return 1000;
-  }
+    {
+      std::cerr << "Unidentified error parsing options." << std::endl;
+      return 1000;
+    }
 
   // if help, print help
   if ( !vm.count("inputFile") || !vm.count("outputFile") || vm.count( "help" ) )
-  {
-    std::cout << "Usage: "<<argv[0]<<" [options]\n";
-    std::cout << desc;
-    return 0;
-  }
+    {
+      std::cout << "Usage: "<<argv[0]<<" [options]\n";
+      std::cout << desc;
+      return 0;
+    }
 
   RooMsgService::instance().getStream(1).removeTopic(RooFit::NumIntegration) ;
   RooMsgService::instance().getStream(1).removeTopic(RooFit::Fitting) ;
@@ -198,7 +197,7 @@ int main( int argc, char** argv )
     std::vector<std::string> externalConstrStrs = auxUtils::Tokenize( _externalConstraint, "," );
     for ( auto externalConstrName : externalConstrStrs )
       if ( ws->pdf(externalConstrName.c_str()) ) externalConstrSet.add(*ws->pdf(externalConstrName.c_str()));
-      else cout << FAIL << "External constraint " << externalConstrName << " not in workspace. Skipping." << ENDC <<endl;
+      else cout << auxUtils::FAIL << "External constraint " << externalConstrName << " not in workspace. Skipping." << auxUtils::ENDC <<endl;
   }
   
   // Prepare parameters of interest
@@ -214,7 +213,7 @@ int main( int argc, char** argv )
 
       // check if variable is in workspace
       if (not ws->var(poiName))  {
-        cout << FAIL << "Variable " << poiName << " not in workspace. Skipping." << ENDC << endl;
+        cout << auxUtils::FAIL << "Variable " << poiName << " not in workspace. Skipping." << auxUtils::ENDC << endl;
         continue;
       }
 
@@ -272,6 +271,8 @@ int main( int argc, char** argv )
   fitter->setPrintLevel( _printLevel );
   fitter->setNCPU( _nCPU );
   fitter->setFixStarCache( _fixStarCache );
+  fitter->saveFitResult( _saveFitResult);
+  fitter->setBinnedLHAttr(mc);
   
   // Set fit options
   limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, _initial_guess);
