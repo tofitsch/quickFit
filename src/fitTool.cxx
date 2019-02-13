@@ -22,11 +22,8 @@ fitTool::fitTool() {
   _paramList = NULL;
   _saveErrors = false;
   _saveFitResult = false;
+  _status = -1;
 }
-
-using namespace std;
-using namespace RooFit;
-using namespace RooStats;
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
 // ----------------------------------------------------------------------------------------------------- 
@@ -120,38 +117,10 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
 
 int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
 // ----------------------------------------------------------------------------------------------------- 
-  RooAbsPdf *pdf=mc->GetPdf();
-  RooWorkspace *w=mc->GetWS();
+  setBinnedLHAttr(mc);
+  unique_ptr<RooAbsReal> nll(createNLL(mc, data));
 
-  RooArgSet funcs = w->allPdfs();
-  std::auto_ptr<TIterator> iter(funcs.createIterator());
-  for ( RooAbsPdf* v = (RooAbsPdf*)iter->Next(); v!=0; v = (RooAbsPdf*)iter->Next() ) {
-    std::string name = v->GetName();
-    if (v->IsA() == RooRealSumPdf::Class()) {
-      std::cout << "\tset binned likelihood for: " << v->GetName() << std::endl;
-      v->setAttribute("BinnedLikelihood", true);
-    }
-  }
-  
-  TStopwatch timer1;
-  std::cout << "   Building NLL..." << std::endl;
-  //RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU,3), 
-  if (_fixStarCache) utils::fixRooStarCache( w );
-  unique_ptr<RooAbsReal> nll(pdf->createNLL(*data, NumCPU(_nCPU),
-					    Constrain(*mc->GetNuisanceParameters()),
-					    GlobalObservables(*mc->GetGlobalObservables()),
-					    ConditionalObservables(*mc->GetConditionalObservables()),
-					    ExternalConstraints(*_externalConstraint)));
-  if (_fixStarCache) utils::fixRooStarCache( w ); // needs to be done twice.
-  nll->enableOffsetting( _nllOffset );
-
-  timer1.Stop();
-  double t_cpu_ = timer1.CpuTime()/60.;
-  double t_real_ = timer1.RealTime()/60.;
-  printf("   NLL built in %.2f min (cpu), %.2f min (real)\n", t_cpu_, t_real_);
-
-  unique_ptr<RooFitResult> result(minimize(nll.get(), mc));
-  int status=(result==NULL)?-1:result->status();
+  minimize(nll.get(), mc);
   
   if ( _outputFile != "" ) { 
     cout << endl << "Saving results to " << _outputFile << endl;
@@ -159,8 +128,8 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     TFile *tout = new TFile( _outputFile, "RECREATE" );
     tout->cd();
 
-    if(_saveFitResult&&(status!=-1)){
-      result->Write();//zirui
+    if(_saveFitResult&&(_status!=-1)){
+      _result->Write();//zirui
     }
     // Get important values to save
     double nllVal = nll->getVal();
@@ -177,7 +146,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     
     // Save values to TTree
     TTree *nllTree = new TTree("nllscan", "nllscan");
-    nllTree->Branch( "status", &status);
+    nllTree->Branch( "status", &_status);
     nllTree->Branch( "nll", &nllVal);
     for (RooLinkedListIter it = mc->GetParametersOfInterest()->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
       nllTree->Branch( POI->GetName(), &(muMap[POI->GetName()]) );
@@ -197,10 +166,10 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     }
     tout->Close();
   }
-  return status;
+  return _status;
 }
 
-RooFitResult* fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
+void fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
   RooMinimizer minim(*nll);
   minim.setStrategy( _minStrat );
   minim.setPrintLevel( _printLevel-1 );
@@ -213,19 +182,19 @@ RooFitResult* fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
   // Line suggested by Stefan, to avoid running out function calls when there are many parameters
   minim.setMaxFunctionCalls(5000*mc->GetPdf()->getVariables()->getSize());
   
-  int status = 0;
+  _status = 0;
   
   if ( _useSIMPLEX ) {
     cout << endl << "Starting fit with SIMPLEX..." << endl;
-    status += minim.simplex();
+    _status += minim.simplex();
   }
 
   // Perform fit with MIGRAD
-  status += minim.minimize( _minAlgo );
+  _status += minim.minimize( _minAlgo );
 
   if ( _useHESSE ) {
     cout << endl << "Starting fit with HESSE..." << endl;
-    status += minim.hesse();
+    _status += minim.hesse();
     minim.save("hesse","")->Print();
   }
 
@@ -233,22 +202,57 @@ RooFitResult* fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
     cout << endl << "Starting fit with MINOS..." << endl;
     if( _useMINOS == 1){
       cout << endl << "Evaluating MINOS errors for all POIs..." << endl;
-      status += minim.minos( *_paramList );
+      _status += minim.minos( *_paramList );
     }
     else if( _useMINOS == 2){
       cout << endl << "Evaluating MINOS errors for all NPs..." << endl;
-      status += minim.minos( *mc->GetNuisanceParameters() );
+      _status += minim.minos( *mc->GetNuisanceParameters() );
     }
     else if( _useMINOS == 3){
       cout << endl << "Evaluating MINOS errors for both POIs and NPs..." << endl;
-      status += minim.minos( RooArgSet(*_paramList, *mc->GetNuisanceParameters()) );
+      _status += minim.minos( RooArgSet(*_paramList, *mc->GetNuisanceParameters()) );
     }
     else{
       cout << endl << "Unknown code for MINOS fit " << _useMINOS
 	   << " assume running MINOS only on POIs..." << endl;
-      status += minim.minos( *mc->GetParametersOfInterest() );
+      _status += minim.minos( *mc->GetParametersOfInterest() );
     }
   }
-  
-  return minim.save("fitResult","Fit Results");
+
+  if(_saveFitResult) _result.reset(minim.save("fitResult","Fit Results"));
+}
+
+void fitTool::setBinnedLHAttr(ModelConfig *mc){
+  RooWorkspace *w=mc->GetWS();
+
+  RooArgSet funcs = w->allPdfs();
+  std::auto_ptr<TIterator> iter(funcs.createIterator());
+  for ( RooAbsPdf* v = (RooAbsPdf*)iter->Next(); v!=0; v = (RooAbsPdf*)iter->Next() ) {
+    std::string name = v->GetName();
+    if (v->IsA() == RooRealSumPdf::Class()) {
+      std::cout << "\tset binned likelihood for: " << v->GetName() << std::endl;
+      v->setAttribute("BinnedLikelihood", true);
+    }
+  }
+}
+
+RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data){
+  RooAbsPdf *pdf=mc->GetPdf();
+  TStopwatch timer1;
+  std::cout << "   Building NLL..." << std::endl;
+  //RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU,3), 
+  if (_fixStarCache) utils::fixRooStarCache( mc->GetWS() );
+  RooAbsReal* nll=pdf->createNLL(*data, NumCPU(_nCPU),
+				 Constrain(*mc->GetNuisanceParameters()),
+				 GlobalObservables(*mc->GetGlobalObservables()),
+				 ConditionalObservables(*mc->GetConditionalObservables()),
+				 ExternalConstraints(*_externalConstraint));
+  if (_fixStarCache) utils::fixRooStarCache( mc->GetWS() ); // needs to be done twice.
+  nll->enableOffsetting( _nllOffset );
+
+  timer1.Stop();
+  double t_cpu_ = timer1.CpuTime()/60.;
+  double t_real_ = timer1.RealTime()/60.;
+  printf("   NLL built in %.2f min (cpu), %.2f min (real)\n", t_cpu_, t_real_);
+  return nll;
 }

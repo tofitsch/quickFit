@@ -17,6 +17,8 @@ private:
   bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult;
   int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS; 
   RooArgSet *_externalConstraint, *_paramList;
+  int _status;
+  unique_ptr<RooFitResult> _result;
 public:
   fitTool();
   void useHESSE( bool flag ) { _useHESSE = flag; };
@@ -39,7 +41,10 @@ public:
   void setParamList( RooArgSet* set ) { _paramList = set; };
   bool checkModel(const RooStats::ModelConfig &model, bool throwOnFail=false) ;
   int profileToData(ModelConfig *mc, RooAbsData *data);
-  RooFitResult* minimize(RooAbsReal* nll, ModelConfig *mc);
+  void minimize(RooAbsReal* nll, ModelConfig *mc);
+  int status(){return _status;}
+  void setBinnedLHAttr(ModelConfig *mc);
+  RooAbsReal *createNLL(ModelConfig *mc, RooAbsData *data);
   ClassDef(fitTool, 1);
 };
 
