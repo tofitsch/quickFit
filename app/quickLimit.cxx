@@ -36,6 +36,7 @@ int _printLevel = -1;
 int _nCPU = 1;
 double _initial_guess = 1;
 bool _saveFitResult = false;
+bool _betterBands = true;
 
 int main( int argc, char** argv )
 {
@@ -97,6 +98,8 @@ int main( int argc, char** argv )
       "Initial guess of expected limit." )
     ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
       "Save fit result" )
+    ( "betterBands",         po::value<bool>(&_betterBands)->default_value(_betterBands),
+      "Calculate corrected limit band" )
     ;
 
   po::variables_map vm;
@@ -276,7 +279,7 @@ int main( int argc, char** argv )
   
   // Set fit options
   limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, _initial_guess);
-  
+  limitCalculator->setBetterBands(_betterBands);
   // Fitting 
   TStopwatch timer;
   cout << endl << "Starting limit setting..." << endl;
