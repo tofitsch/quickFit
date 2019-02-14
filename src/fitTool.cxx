@@ -129,7 +129,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     tout->cd();
 
     if(_saveFitResult&&(_status!=-1)){
-      _result->Write();//zirui
+      _result.get()->Write();//zirui
     }
     // Get important values to save
     double nllVal = nll->getVal();
