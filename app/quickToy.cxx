@@ -159,17 +159,25 @@ int main( int argc, char** argv )
   cout<<endl<<"Summary of POI setup in the likelihood model"<<endl;
   fitPOIs.Print("v");
 
+  TStopwatch timer;
+  cout << endl << "Starting generating toy..." << endl;
+  
   // Generate toy
   // mc->GetGlobalObservables()->Print("V");
   utils::randomizeSet(mc->GetPdf(), const_cast<RooArgSet*>(mc->GetGlobalObservables()), _seed);
   // mc->GetGlobalObservables()->Print("V");
   
-  unique_ptr<RooDataSet> toyData(mc->GetPdf()->generate(*mc->GetObservables(), Extended(), AllBinned()));
+  unique_ptr<RooDataSet> toyData(mc->GetPdf()->generate(*mc->GetObservables(), Extended(), AutoBinned(kTRUE)));
   toyData->SetName(_dataName.c_str());
   ws->import(*toyData.get());
   
+  timer.Stop();
+  double t_cpu_ = timer.CpuTime()/60.;
+  double t_real_ = timer.RealTime()/60.;
+  printf("\nAll operations done in %.2f min (cpu), %.2f min (real)\n", t_cpu_, t_real_);
   // Print summary
   ws->writeToFile(_outputFile.c_str());
+  
   cout << endl << "  Workspace with toy dataset (" << _dataName << ") saved in output file "
        << _outputFile << endl;
   return 1;
