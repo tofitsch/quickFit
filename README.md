@@ -91,4 +91,24 @@ The main differences are the following
    - An root output file has to be provided. It will be used to save the limit results in histograms. A txt file with ".root" replaced with ".txt" saving the limit results will also be produced.
    - The limit program can only process one POI. If "-p" is used, the first POI in the list is used for limit setting. You can still use this argument to configure other POIs. If not provided, the first POI as saved in the ModelConfig will be used.
 
+# quickToy
+Tool for generating toy dataset. It will inject a toy dataset into the input workspace based on the snapshots already saved in the workspace. N.B. this tool does not perform any fits. Users need to first run quickAsimov to prepare the snapshots in the workspace before using this tool. Below is an example
 
+```
+quickToy -f filename.root -d toyData -p CW=1,CZ=1,Cto=1,Cb=1,Cta=1,Cg=1,Cy=1,BR_Inv=0,BR_Undet=0 -s conditionalGlob_1,conditionalNuis_1 -o output.root --seed 1
+```
+
+In this example, we assume that the input workspace already contains conditional fit results for nuisance parameters (conditionalNuis_1) and global observables (conditionalGlob_1) with POIs fixed to SM values.
+To be on the safe side, we have also specified the POI values to be on MS using arguments following "-p". The toy dataset to be created has a name of "toyData" and will be saved in the output file "output.root".
+"--seed" provide random seed to be used for generating toy dataset. It is very important to use different seed for different toy dataset. Otherwise the toys will be identical.
+
+# quickRebin
+This tool can rebin a dataset. This is useful in case the original dataset is too large. Following the example in quickToy, the toy dataset "toyData" created contains binned dataset when histograms are used as PDF,
+and unbinned dataset when analytic functions are used. Here we want to convert the unbinned dataset into binned as well to make the fit faster (at the cost of introducing small bias into fit results, which can be mitigated to negligible level by choosing a very fine binning). To do so, run
+
+```
+quickRebin -f output.root -d toyData -o output_binned.root -r 500
+```
+
+The tool will inject a binned dataset "toyDatabinned" (the binned data name is the input data name + "binned") into the workspace and save it in output file "output_binned.root". The number of bins used is 500 as indicated by "-r".
+For categories contains unbinned data but with number of entries less than 500, the dataset will remain unbinned (as introducing binning does not improve fitting speed).
