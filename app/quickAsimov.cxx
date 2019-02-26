@@ -142,7 +142,7 @@ int main( int argc, char** argv )
   RooStats::SetAllConstant( *mc->GetParametersOfInterest(), true );
 
   cout<<"Current values of POIs:"<<endl;
-  mc->GetParametersOfInterest()->Print("V");
+  mc->GetParametersOfInterest()->Print("v");
   
   RooAbsData *data = ws->data( (TString) _dataName );
   if (data == nullptr) {
