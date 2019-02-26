@@ -20,7 +20,8 @@ std::string _poiStr = "";
 std::string _fixNPStr = "";
 
 std::string _externalConstraint = "";
-
+std::string _asimovDataName = "";
+  
 bool _saveWS = false;
 bool _saveErrors = false;
 bool _checkWS = false;
@@ -283,7 +284,7 @@ int main( int argc, char** argv )
   // Fitting 
   TStopwatch timer;
   cout << endl << "Starting limit setting..." << endl;
-  limitCalculator->runAsymptoticsCLs(_outputFile); // Perform fit
+  limitCalculator->runAsymptoticsCLs(_outputFile, _asimovDataName.c_str()); // Perform fit
   timer.Stop();
   double t_cpu_ = timer.CpuTime()/60.;
   double t_real_ = timer.RealTime()/60.;

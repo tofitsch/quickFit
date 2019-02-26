@@ -48,4 +48,6 @@
 #include <RooNumIntConfig.h>
 #include <RooStarMomentMorph.h>
 #include <RooUniform.h>
+#include <RooBinning.h>
+
 #endif
