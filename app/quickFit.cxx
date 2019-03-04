@@ -19,6 +19,7 @@ std::string _snapshot = "";
 
 std::string _poiStr = "";
 std::string _fixNPStr = "";
+std::string _fixAttStr = "";
 
 std::string _externalConstraint = "";
 
@@ -60,7 +61,8 @@ int main( int argc, char** argv )
     // Model Options
     ( "poi,p",         po::value<std::string>(&_poiStr),     "Specify POIs to be used in fit" )
 
-    ( "fixNP,n",       po::value<std::string>(&_fixNPStr),   "Specify NPs to be used in fit" )
+    ( "fixNP,n",       po::value<std::string>(&_fixNPStr),   "Specify NPs to be fixed in fit" )
+    ( "fixAtt,n",       po::value<std::string>(&_fixAttStr),   "Specify attribute to be used to fix NPs" )
 
     // Fit Options
     ( "simplex",       po::value<bool>(&_useSIMPLEX)->default_value(_useSIMPLEX),
@@ -188,9 +190,15 @@ int main( int argc, char** argv )
       }
     }
   }
-
-
-
+  if ( vm.count("fixAtt") ) {
+    cout << endl << "Fixing nuisance parameters with attribute : " << _fixAttStr << endl;
+    for (RooLinkedListIter it = mc->GetNuisanceParameters()->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
+      if(NP->getAttribute(_fixAttStr.c_str())){
+	cout << "   Fixing nuisance parameter " << NP->GetName() << " to value " << NP->getVal() <<endl;
+        NP->setConstant( kTRUE );
+      }
+    }
+  }
 
   // Set external PDF (should be save in the same workspace)
   RooArgSet externalConstrSet;
