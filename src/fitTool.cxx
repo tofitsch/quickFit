@@ -29,7 +29,7 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
 // ----------------------------------------------------------------------------------------------------- 
   bool ok = true; 
   std::ostringstream errors;
-  std::auto_ptr<TIterator> iter;
+  std::unique_ptr<TIterator> iter;
   RooAbsPdf *pdf = model.GetPdf(); 
   if (pdf == 0) throw std::invalid_argument("Model without Pdf");
    
@@ -99,7 +99,7 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
   }
 
   // check the rest of the pdf
-  std::auto_ptr<RooArgSet> params(pdf->getParameters(*model.GetObservables()));
+  std::unique_ptr<RooArgSet> params(pdf->getParameters(*model.GetObservables()));
   iter.reset(params->createIterator());
   for (RooAbsArg *a = (RooAbsArg *) iter->Next(); a != 0; a = (RooAbsArg *) iter->Next()) {
     if (a->isConstant() || allowedToFloat.contains(*a)) continue;
@@ -226,7 +226,7 @@ void fitTool::setBinnedLHAttr(ModelConfig *mc){
   RooWorkspace *w=mc->GetWS();
 
   RooArgSet funcs = w->allPdfs();
-  std::auto_ptr<TIterator> iter(funcs.createIterator());
+  std::unique_ptr<TIterator> iter(funcs.createIterator());
   for ( RooAbsPdf* v = (RooAbsPdf*)iter->Next(); v!=0; v = (RooAbsPdf*)iter->Next() ) {
     std::string name = v->GetName();
     if (v->IsA() == RooRealSumPdf::Class()) {
