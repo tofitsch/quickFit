@@ -46,8 +46,34 @@
 #include <RooWorkspace.h>
 #include <RooRealSumPdf.h>
 #include <RooNumIntConfig.h>
-#include <RooStarMomentMorph.h>
 #include <RooUniform.h>
 #include <RooBinning.h>
+
+/* Standard ATLAS custom classes */
+#include "RooFormulaVarExt.h"
+#include "FlexibleInterpVarExt.h"
+#include "FlexibleInterpVarMkII.h"
+#include "RooTwoSidedCBShape.h"
+#include "HggMG5aMCNLOLineShapePdf.h"
+#include "RooDYHistShape.h"
+#include "RooEmpXHistShape.h"
+#include "RooTwoSidedCBShape.h"
+#include "RooStarMomentMorph.h"
+#include "RooParamKeysPdf.h"
+#include "RooParamKeysPdfDev.h"
+#include "RooParamHistPdf.h"
+#include "RooMCHistConstraint.h"
+#include "RooExpandedHistPdf.h"
+#include "RooExpandedDataHist.h"
+#include "RooBSpline.h"
+#include "RooBSplineBases.h"
+#include "RooAbsListContainer.h"
+#include "Roo2DMomentMorphFunction.h"
+#include "Roo1DMomentMorphFunction.h"
+#include "PearsonTypeIV.h"
+#include "AsymmBreitWigner.h"
+#include "ABWxGWithGamma.h"
+#include "ABWxG_VBF.h"
+#include "ABWxG.h"
 
 #endif
