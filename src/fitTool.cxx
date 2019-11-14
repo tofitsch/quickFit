@@ -136,7 +136,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     std::map<std::string, double> muMap;
     std::map<std::string, double> muErrorUpMap;
     std::map<std::string, double> muErrorDownMap;
-    for (RooLinkedListIter it = mc->GetParametersOfInterest()->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
+    for (RooLinkedListIter it = _paramList->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
       muMap[POI->GetName()] = POI->getVal();
       if (_saveErrors) {
 	muErrorUpMap[POI->GetName()] = POI->getErrorHi();
@@ -148,7 +148,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     TTree *nllTree = new TTree("nllscan", "nllscan");
     nllTree->Branch( "status", &_status);
     nllTree->Branch( "nll", &nllVal);
-    for (RooLinkedListIter it = mc->GetParametersOfInterest()->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
+    for (RooLinkedListIter it = _paramList->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
       nllTree->Branch( POI->GetName(), &(muMap[POI->GetName()]) );
       if (_saveErrors) {
 	nllTree->Branch((std::string(POI->GetName()) + "__up").c_str(), &(muErrorUpMap[POI->GetName()]));
@@ -215,7 +215,7 @@ void fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
     else{
       cout << endl << "Unknown code for MINOS fit " << _useMINOS
 	   << " assume running MINOS only on POIs..." << endl;
-      _status += minim.minos( *mc->GetParametersOfInterest() );
+      _status += minim.minos( *_paramList );
     }
   }
 
