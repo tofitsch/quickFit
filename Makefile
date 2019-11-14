@@ -1,5 +1,5 @@
 DEBUGFLAGS    = -g
-OPTFLAGS      = -O2 -std=c++11 -Wno-deprecated
+OPTFLAGS      = -O2 -std=c++17 -Wno-deprecated
 ifeq (debug,$(findstring debug,$(LIMITBUILD)))
 OPT           = $(DEBUGFLAGS)
 NOOPT         =
@@ -22,8 +22,8 @@ LIBS = $(ROOTLIBS) -l RooFit -lRooFitCore -l RooStats -l Minuit -l Foam -lMathMo
 ifeq ($(shell root-config --platform), macosx)
 	BOOSTLIBS = -lboost_system-mt -lboost_filesystem-mt -lboost_program_options-mt -lboost_regex-mt
 else
-	BOOSTLIBS = -L/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/boost/boost-1.60.0-python2.7-x86_64-slc6-gcc49/boost-1.60.0-python2.7-x86_64-slc6-gcc49/lib/ -lboost_filesystem -lboost_program_options -lboost_regex -lboost_system
-	BOOST_INC = -I/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/boost/boost-1.60.0-python2.7-x86_64-slc6-gcc49/boost-1.60.0-python2.7-x86_64-slc6-gcc49/include/
+	BOOSTLIBS = -L/cvmfs/sft.cern.ch/lcg/releases/LCG_94/Boost/1.66.0/x86_64-slc6-gcc62-opt/lib -lboost_filesystem -lboost_program_options -lboost_regex -lboost_system
+	BOOST_INC = -I/cvmfs/sft.cern.ch/lcg/releases/LCG_94/Boost/1.66.0/x86_64-slc6-gcc62-opt/include
 endif
 
 
