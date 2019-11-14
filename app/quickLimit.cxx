@@ -161,16 +161,8 @@ int main( int argc, char** argv )
     std::cout << "Error: Dataset \'" << _dataName << "\' does not exist in workspace." << endl;
     return 0;
   }
-  
-  if (_snapshot != "") {
-    vector<std::string> snapshots=auxUtils::Tokenize(_snapshot, ",");
-    for (auto snapshot : snapshots){
-      if (not ws->loadSnapshot( (TString) snapshot )) {
-	std::cout << "Error: Unable to load snapshot " << snapshot << " from workspace." << endl;
-	return 0;
-      }
-    }
-  }
+
+  utils::loadSnapshot(ws, _snapshot);
   
   // save a snapshot of everything as is
   RooArgSet everything;
@@ -205,63 +197,9 @@ int main( int argc, char** argv )
   }
   
   // Prepare parameters of interest
-  RooArgSet fitPOIs(*mc->GetParametersOfInterest());
-  RooRealVar *firstPOI=NULL;
+  RooArgSet fitPOIs;
+  RooRealVar *firstPOI=utils::setupPOI(mc, _poiStr, &fitPOIs, true);
   
-  if ( vm.count("poi") ) {
-    cout << endl << "Preparing parameters of interest :" << endl;
-    std::vector<std::string> poiStrs = auxUtils::Tokenize( _poiStr, "," );
-    for( unsigned int ipoi(0); ipoi < poiStrs.size(); ipoi++ ) {
-      std::vector<std::string> poiTerms = auxUtils::Tokenize( poiStrs[ipoi], "=" );
-      TString poiName = (TString) poiTerms[0];
-
-      // check if variable is in workspace
-      if (not ws->var(poiName))  {
-        cout << auxUtils::FAIL << "Variable " << poiName << " not in workspace. Skipping." << auxUtils::ENDC << endl;
-        continue;
-      }
-
-      // set variable for fit
-      fitPOIs.add( *(ws->var(poiName)), true );
-      if (poiTerms.size() > 1) {
-        std::vector<std::string> poiVals = auxUtils::Tokenize( poiTerms[1], "_" );
-        if (poiVals.size() == 3) {
-          ws->var(poiName)->setRange( std::stof(poiVals[1]), std::stof(poiVals[2]) );
-          ws->var(poiName)->setVal( std::stof(poiVals[0]) );
-          ws->var(poiName)->setConstant( kFALSE );
-        } else if(poiVals.size() == 1) { // Fit the parameter to current value
-          if ( std::stof(poiVals[0]) > ws->var(poiName)->getMax() ) {
-            ws->var(poiName)->setRange( ws->var(poiName)->getMin(), 2*std::stof(poiVals[0]) );
-          }
-          if ( std::stof(poiVals[0]) < ws->var(poiName)->getMin() ) {
-            ws->var(poiName)->setRange( -2*abs(std::stof(poiVals[0])), ws->var(poiName)->getMax() );
-          }
-          ws->var(poiName)->setVal( std::stof(poiVals[0]) );
-          ws->var(poiName)->setConstant( kTRUE );
-        }
-        cout << "   ";
-        ws->var(poiName)->Print();
-      } else {
-        ws->var(poiName)->setConstant( kFALSE );
-        cout << "   ";
-        ws->var(poiName)->Print();
-      }
-      
-      if(!firstPOI){
-	firstPOI=ws->var(poiName);
-	cout << "\tREGTEST: Set first POI to "<< firstPOI->GetName() <<endl;
-      }
-
-    }
-  } else {
-    firstPOI = (RooRealVar*)mc->GetParametersOfInterest()->first();
-    cout << endl << "No POIs specified. Will only float the first POI " << firstPOI->GetName() << endl;
-    firstPOI->setConstant(kFALSE);
-    cout << "   ";
-    firstPOI->Print();
-    fitPOIs.add( *firstPOI, true );
-  }
-
   cout<<endl<<"Summary of POI setup in the likelihood model"<<endl;
   fitPOIs.Print("v");
 

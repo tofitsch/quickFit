@@ -15,7 +15,7 @@ std::string _mcName = "ModelConfig";
 std::string _snapshot = "";
 
 std::string _poiStr = "";
-
+bool _binned = false;
 int _seed = 0;
 
 int main( int argc, char** argv )
@@ -39,6 +39,7 @@ int main( int argc, char** argv )
     ( "poi,p",         po::value<std::string>(&_poiStr)->default_value(_poiStr),     "Specify POIs to be used in fit" )
 
     ( "seed",         po::value<int>(&_seed)->required(),     "Random seed (REQUIRED)" )
+    ( "binned,b",         po::value<bool>(&_binned)->default_value(_binned),     "Generate binned toy" )
     
     ( "help,h",          "Print help message")
     ;
@@ -96,66 +97,11 @@ int main( int argc, char** argv )
     return 0;
   }
   
-  if (_snapshot != "") {
-    vector<std::string> snapshots=auxUtils::Tokenize(_snapshot, ",");
-    for (auto snapshot : snapshots){
-      if (not ws->loadSnapshot( (TString) snapshot )) {
-	std::cout << "Error: Unable to load snapshot " << snapshot << " from workspace." << endl;
-	return 0;
-      }
-    }
-  }
-  
+  utils::loadSnapshot(ws, _snapshot);
   // Prepare parameters of interest
-  RooArgSet fitPOIs(*mc->GetParametersOfInterest());
-  if ( vm.count("poi") ) {
-    cout << endl << "Preparing parameters of interest :" << endl;
-    std::vector<std::string> poiStrs = auxUtils::Tokenize( _poiStr, "," );
-    for( unsigned int ipoi(0); ipoi < poiStrs.size(); ipoi++ ) {
-      std::vector<std::string> poiTerms = auxUtils::Tokenize( poiStrs[ipoi], "=" );
-      TString poiName = (TString) poiTerms[0];
-
-      // check if variable is in workspace
-      if (not ws->var(poiName))  {
-        cout << auxUtils::FAIL << "Variable " << poiName << " not in workspace. Skipping." << auxUtils::ENDC << endl;
-        continue;
-      }
-
-      // set variable for fit
-      fitPOIs.add( *(ws->var(poiName)), true );
-      if (poiTerms.size() > 1) {
-        std::vector<std::string> poiVals = auxUtils::Tokenize( poiTerms[1], "_" );
-        if (poiVals.size() == 3) {
-          ws->var(poiName)->setRange( std::stof(poiVals[1]), std::stof(poiVals[2]) );
-          ws->var(poiName)->setVal( std::stof(poiVals[0]) );
-          ws->var(poiName)->setConstant( kFALSE );
-        } else if(poiVals.size() == 1) { // Fit the parameter to current value
-          if ( std::stof(poiVals[0]) > ws->var(poiName)->getMax() ) {
-            ws->var(poiName)->setRange( ws->var(poiName)->getMin(), 2*std::stof(poiVals[0]) );
-          }
-          if ( std::stof(poiVals[0]) < ws->var(poiName)->getMin() ) {
-            ws->var(poiName)->setRange( -2*abs(std::stof(poiVals[0])), ws->var(poiName)->getMax() );
-          }
-          ws->var(poiName)->setVal( std::stof(poiVals[0]) );
-          ws->var(poiName)->setConstant( kTRUE );
-        }
-        cout << "   ";
-        ws->var(poiName)->Print();
-      } else {
-        ws->var(poiName)->setConstant( kFALSE );
-        cout << "   ";
-        ws->var(poiName)->Print();
-      }
-    }
-  } else {
-    RooRealVar *firstPOI = (RooRealVar*)mc->GetParametersOfInterest()->first();
-    cout << endl << "No POIs specified. Will only float the first POI " << firstPOI->GetName() << endl;
-    firstPOI->setConstant(kFALSE);
-    cout << "   ";
-    firstPOI->Print();
-    fitPOIs.add( *firstPOI, true );
-  }
-
+  RooArgSet fitPOIs;
+  utils::setupPOI(mc, _poiStr, &fitPOIs);
+    
   cout<<endl<<"Summary of POI setup in the likelihood model"<<endl;
   fitPOIs.Print("v");
 
@@ -163,11 +109,25 @@ int main( int argc, char** argv )
   cout << endl << "Starting generating toy..." << endl;
   
   // Generate toy
+  if(_binned){
+    RooSimultaneous *m_pdf = dynamic_cast<RooSimultaneous*>(mc->GetPdf());
+    RooCategory*  m_cat = (RooCategory*)(&m_pdf->indexCat());
+    int numChannels = m_cat->numBins(0);
+    for ( int i= 0; i < numChannels; i++ ) {
+      m_cat->setBin(i);
+      TString channelname=m_cat->getLabel();
+      RooAbsPdf* pdfi = m_pdf->getPdf(channelname);
+      pdfi->setAttribute("PleaseGenerateBinned");
+    }
+  }
+  
   // mc->GetGlobalObservables()->Print("V");
   utils::randomizeSet(mc->GetPdf(), const_cast<RooArgSet*>(mc->GetGlobalObservables()), _seed);
   // mc->GetGlobalObservables()->Print("V");
   
-  unique_ptr<RooDataSet> toyData(mc->GetPdf()->generate(*mc->GetObservables(), Extended(), AutoBinned(kTRUE)));
+  unique_ptr<RooDataSet> toyData;
+  if(_binned) toyData.reset((mc->GetPdf()->generate(*mc->GetObservables(), Extended(), AutoBinned(kTRUE), GenBinned("PleaseGenerateBinned"))));
+  else toyData.reset((mc->GetPdf()->generate(*mc->GetObservables(), Extended(), AutoBinned(kTRUE))));
   toyData->SetName(_dataName.c_str());
   ws->import(*toyData.get());
   
