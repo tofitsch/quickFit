@@ -14,7 +14,7 @@ set(SHARED_INSTALL_AREA ${PROJECT_SOURCE_DIR}/lib)
 add_compile_options(-std=c++17)
 
 file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
-file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/exe)
+file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
 
 # You need to tell CMake where to find the ROOT installation. This can be done in a number of ways:
 #   - ROOT built with classic configure/make use the provided $ROOTSYS/etc/cmake/FindROOT.cmake
@@ -54,10 +54,10 @@ endforeach()
 include_directories(${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/inc)
 
 # generate the dictionary source code
-ROOT_GENERATE_DICTIONARY(G__quickFit ${quickFitHeaders} LINKDEF inc/LinkDef.h)
+ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF inc/LinkDef.h)
 
-add_library( quick SHARED ${quickFitSources} G__quickFit.cxx)
-target_link_libraries( quick ${ROOT_LIBRARIES} )
+add_library( quick SHARED ${quickFitSources} G__quick.cxx)
+target_link_libraries( quick ${ROOT_LIBRARIES} ${Boost_LIBRARIES} )
 
 #add executables
 
