@@ -38,6 +38,7 @@ int _nCPU = 1;
 double _initial_guess = 1;
 bool _saveFitResult = false;
 bool _betterBands = true;
+bool _GKIntegrator = false;
 
 int main( int argc, char** argv )
 {
@@ -101,6 +102,8 @@ int main( int argc, char** argv )
       "Save fit result" )
     ( "betterBands",         po::value<bool>(&_betterBands)->default_value(_betterBands),
       "Calculate corrected limit band" )
+    ( "GKIntegrator",  po::value<bool>(&_GKIntegrator)->default_value(_GKIntegrator),
+      "Use Gauss Kronrod Integrator." )
     ;
 
   po::variables_map vm;
@@ -214,6 +217,7 @@ int main( int argc, char** argv )
   fitter->setNCPU( _nCPU );
   fitter->setFixStarCache( _fixStarCache );
   fitter->saveFitResult( _saveFitResult);
+  fitter->setGKIntegrator( _GKIntegrator );
   fitter->setBinnedLHAttr(mc);
   
   // Set fit options

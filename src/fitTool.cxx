@@ -23,6 +23,7 @@ fitTool::fitTool() {
   _saveErrors = false;
   _saveFitResult = false;
   _status = -1;
+  _GKIntegrator = false;
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
@@ -118,6 +119,7 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
 int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
 // ----------------------------------------------------------------------------------------------------- 
   setBinnedLHAttr(mc);
+  if(_GKIntegrator) RooAbsReal::defaultIntegratorConfig()->method1D().setLabel("RooAdaptiveGaussKronrodIntegrator1D") ; // Better numerical integrator
   unique_ptr<RooAbsReal> nll(createNLL(mc, data));
 
   minimize(nll.get(), mc);

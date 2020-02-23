@@ -37,6 +37,7 @@ int _optConst = 2;
 int _printLevel = 2;
 int _nCPU = 1;
 bool _saveFitResult = true;
+bool _GKIntegrator = false;
 
 int main( int argc, char** argv )
 {
@@ -97,6 +98,8 @@ int main( int argc, char** argv )
                          "Perform sanity checks on workspace before fit." )
     ( "fixStarCache",  po::value<bool>(&_fixStarCache)->default_value(_fixStarCache),
                          "Fix cache in RooStarMomentMorph." )
+    ( "GKIntegrator",  po::value<bool>(&_GKIntegrator)->default_value(_GKIntegrator),
+                         "Use Gauss Kronrod Integrator." )
     ;
 
   po::variables_map vm;
@@ -227,6 +230,7 @@ int main( int argc, char** argv )
   fitter->setFixStarCache( _fixStarCache );
   fitter->setExternalConstraint( &externalConstrSet );
   fitter->setParamList( &fitPOIs );
+  fitter->setGKIntegrator( _GKIntegrator );
   fitter->saveFitResult( _saveFitResult);
 
   // Sanity checks on model 
