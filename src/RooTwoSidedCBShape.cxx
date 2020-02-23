@@ -105,6 +105,6 @@ Double_t RooTwoSidedCBShape::powerLawIntegral(Double_t tmin, Double_t tmax, Doub
   Double_t a = exp(-0.5*alpha*alpha);
   Double_t b = n/alpha - alpha;
 
-  if( useLog ) return a * ( log( b-tmin ) - log( b-tmax ) );
+  if( useLog ) return a * TMath::Power(n/alpha, n) * ( log( b-tmin ) - log( b-tmax ) );
   return a/(1 - n)*( (b - tmin)/(TMath::Power(alpha/n*(b - tmin), n)) - (b - tmax)/(TMath::Power(alpha/n*(b - tmax), n)) );
 }
