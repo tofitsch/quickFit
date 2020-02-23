@@ -70,7 +70,7 @@ RooRealVar* utils::setupPOI(ModelConfig *mc, const std::string _poiStr, RooArgSe
       // poiStrs.erase(std::remove(poiStrs.begin(), poiStrs.end(), poiSetup), poiStrs.end());
       std::vector<std::string> poiTerms = auxUtils::Tokenize( poiSetup, "=" );
       TString poiNameWild = (TString) poiTerms[0];
-      RooAbsCollection *poiList = mc->GetParametersOfInterest()->selectByName(poiNameWild);
+      RooAbsCollection *poiList = mc->GetWS()->allVars().selectByName(poiNameWild);
       for (RooLinkedListIter it = poiList->iterator(); RooRealVar* poi = dynamic_cast<RooRealVar*>(it.Next());) {
 	TString poiName=poi->GetName();
 	TString newSetup=poiTerms.size()>1?poiName+"="+poiTerms[1]:poiName;
