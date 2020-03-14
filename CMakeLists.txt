@@ -26,10 +26,13 @@ find_package( ROOT REQUIRED COMPONENTS RIO RooFitCore RooFit HistFactory RooStat
 include(${ROOT_USE_FILE})
 
 # require Boost
-set(Boost_INCLUDE_DIR /cvmfs/sft.cern.ch/lcg/releases/LCG_94/Boost/1.66.0/x86_64-slc6-gcc62-opt/include)
-set(Boost_LIBRARY_DIR /cvmfs/sft.cern.ch/lcg/releases/LCG_94/Boost/1.66.0/x86_64-slc6-gcc62-opt/lib)
+# set(Boost_INCLUDE_DIR /cvmfs/sft.cern.ch/lcg/releases/LCG_94/Boost/1.66.0/x86_64-slc6-gcc62-opt/include)
+# set(Boost_LIBRARY_DIR /cvmfs/sft.cern.ch/lcg/releases/LCG_94/Boost/1.66.0/x86_64-slc6-gcc62-opt/lib)
 find_package(Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
+
+# require RooFitExtension
+add_subdirectory( RooFitExtensions )
 
 set(quickFitHeaders "")
 set(quickFitSources "")
@@ -51,13 +54,13 @@ foreach (_srcPath ${srcPaths})
 	endif()
 endforeach()
 
-include_directories(${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/inc)
+include_directories(${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/inc ${PROJECT_SOURCE_DIR}/RooFitExtensions)
 
 # generate the dictionary source code
 ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF inc/LinkDef.h)
 
 add_library( quick SHARED ${quickFitSources} G__quick.cxx)
-target_link_libraries( quick ${ROOT_LIBRARIES} ${Boost_LIBRARIES} )
+target_link_libraries( quick ${ROOT_LIBRARIES} ${Boost_LIBRARIES} RooFitExtensions )
 
 #add executables
 
@@ -67,7 +70,7 @@ foreach (_exePath ${exePaths})
 	get_filename_component(_exeName ${_exePath} NAME_WE)
 	get_filename_component(_exeFile ${_exePath} NAME)
 	add_executable( ${_exeName} app/${_exeFile} )
-	target_link_libraries( ${_exeName} quick ${ROOT_LIBRARIES} ${Boost_LIBRARIES} )
+	target_link_libraries( ${_exeName} quick ${ROOT_LIBRARIES} ${Boost_LIBRARIES} RooFitExtensions )
 endforeach()
 
 

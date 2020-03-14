@@ -10,7 +10,6 @@
 #include "TXMLNode.h"
 #include "TXMLAttr.h"
 
-class RooRealProxy;
 class RooListProxy;
 
 class RooEmpXHistShape : public RooAbsPdf {
