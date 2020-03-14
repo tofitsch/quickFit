@@ -50,7 +50,6 @@
 #include <RooBinning.h>
 
 /* Standard ATLAS custom classes */
-#include "RooFormulaVarExt.h"
 #include "FlexibleInterpVarExt.h"
 #include "FlexibleInterpVarMkII.h"
 #include "RooTwoSidedCBShape.h"

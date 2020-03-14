@@ -15,7 +15,6 @@
 #pragma link C++ class asimovTool+;
 #pragma link C++ class limitTool+;
 
-#pragma link C++ class RooFormulaVarExt+;
 #pragma link C++ class FlexibleInterpVarExt+;
 #pragma link C++ class FlexibleInterpVarMkII+;
 #pragma link C++ class RooTwoSidedCBShape+;
