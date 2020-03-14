@@ -46,6 +46,7 @@ public:
   int status(){return _status;}
   void setBinnedLHAttr(ModelConfig *mc);
   RooAbsReal *createNLL(ModelConfig *mc, RooAbsData *data);
+  void setStorageLevel(int level);
   ClassDef(fitTool, 1);
 };
 

@@ -71,6 +71,7 @@
 #include <Math/Functor.h>
 #include <Math/Factory.h>
 #include <Math/CholeskyDecomp.h>
+#include <Math/IOptions.h>
 
 /// TMVA headers
 #include <TMVA/Tools.h>

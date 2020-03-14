@@ -258,3 +258,13 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data){
   printf("   NLL built in %.2f min (cpu), %.2f min (real)\n", t_cpu_, t_real_);
   return nll;
 }
+
+void fitTool::setStorageLevel(int level){
+  if(_minAlgo != "Minuit2"){
+    cout<<auxUtils::FAIL<<"\tWARNING: storage level can only be set for Minuit2"<<auxUtils::ENDC<<endl;
+    return;
+  }
+  ROOT::Math::IOptions *opt = &ROOT::Math::MinimizerOptions::Default(_minAlgo); 
+  opt->SetValue("StorageLevel", level); 
+  ROOT::Math::MinimizerOptions::SetDefaultExtraOptions(opt); 
+}

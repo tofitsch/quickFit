@@ -38,6 +38,7 @@ int _printLevel = 2;
 int _nCPU = 1;
 bool _saveFitResult = true;
 bool _GKIntegrator = false;
+int _storageLevel = 1;
 
 int main( int argc, char** argv )
 {
@@ -100,6 +101,8 @@ int main( int argc, char** argv )
                          "Fix cache in RooStarMomentMorph." )
     ( "GKIntegrator",  po::value<bool>(&_GKIntegrator)->default_value(_GKIntegrator),
                          "Use Gauss Kronrod Integrator." )
+    ( "storageLevel",  po::value<int>(&_storageLevel)->default_value(_storageLevel),
+      "Set storage level." )
     ;
 
   po::variables_map vm;
@@ -232,7 +235,8 @@ int main( int argc, char** argv )
   fitter->setParamList( &fitPOIs );
   fitter->setGKIntegrator( _GKIntegrator );
   fitter->saveFitResult( _saveFitResult);
-
+  fitter->setStorageLevel( _storageLevel );
+  
   // Sanity checks on model 
   if (_checkWS) {
     cout << "Performing sanity checks on model..." << endl;
