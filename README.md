@@ -7,7 +7,7 @@ git clone ssh://git@gitlab.cern.ch:7999/atlas_higgs_combination/software/quickFi
 cd quickFit
 git submodule update --init RooFitExtensions
 source setup.sh
-make
+mkdir build && cmake .. && make && cd ..
 ```
 
 ## Fitting your workspace
