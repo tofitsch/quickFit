@@ -55,6 +55,7 @@
 #include "HggMG5aMCNLOLineShapePdf.h"
 #include "RooDYHistShape.h"
 #include "RooEmpXHistShape.h"
+#include "HggBernstein.h"
 #include "RooFitExtensions/RooTwoSidedCBShape.h"
 #include "RooFitExtensions/RooStarMomentMorph.h"
 #include "RooFitExtensions/RooParamKeysPdf.h"
