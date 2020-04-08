@@ -191,6 +191,7 @@ void fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
     _status += minim.simplex();
   }
 
+  minim.setMinimizerType(_minAlgo);
   // Perform fit with MIGRAD
   _status += minim.minimize( _minAlgo );
 
