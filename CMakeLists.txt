@@ -11,7 +11,9 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
 set(CMAKE_INSTALL_LIBDIR ${PROJECT_SOURCE_DIR}/lib)
 set(TARGET_INSTALL_AREA ${PROJECT_SOURCE_DIR})
 set(SHARED_INSTALL_AREA ${PROJECT_SOURCE_DIR}/lib)
-add_compile_options(-std=c++17)
+set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_SOURCE_DIR}/cmake)
+
+include(cmake/CMakeLists.txt.external)
 
 file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
@@ -26,15 +28,16 @@ find_package( ROOT REQUIRED COMPONENTS RIO RooFitCore RooFit HistFactory RooStat
 include(${ROOT_USE_FILE})
 
 # require Boost
-#set(Boost_INCLUDE_DIR /cvmfs/sft.cern.ch/lcg/releases/Boost/1.64.0-9d173/x86_64-centos7-gcc48-opt/include)
-#set(Boost_LIBRARY_DIR /cvmfs/sft.cern.ch/lcg/releases/Boost/1.64.0-9d173/x86_64-centos7-gcc48-opt/lib)
-set(Boost_INCLUDE_DIR /cvmfs/sft.cern.ch/lcg/releases/LCG_95/Boost/1.69.0/x86_64-centos7-gcc8-opt/include)
-set(Boost_LIBRARY_DIR /cvmfs/sft.cern.ch/lcg/releases/LCG_95/Boost/1.69.0/x86_64-centos7-gcc8-opt/lib)
-find_package(Boost REQUIRED COMPONENTS program_options )
+find_package( Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
 
-# require RooFitExtension
-add_subdirectory( RooFitExtensions )
+# require RooFitExtensions
+find_package(RooFitExtensions)
+if(NOT RooFitExtensions_FOUND)
+       QUICkFIT_ADD_ROOFITEXTENSIONS()
+endif() 
+
+include_directories(${PROJECT_SOURCE_DIR}/inc)
 
 set(quickFitHeaders "")
 set(quickFitSources "")
@@ -56,15 +59,16 @@ foreach (_srcPath ${srcPaths})
 	endif()
 endforeach()
 
-include_directories(${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/inc ${PROJECT_SOURCE_DIR}/RooFitExtensions)
-
 # generate the dictionary source code
 ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF inc/LinkDef.h)
 
-add_library( quick SHARED ${quickFitSources} G__quick.cxx)
-target_link_libraries( quick ${ROOT_LIBRARIES} ${Boost_LIBRARIES} RooFitExtensions )
+add_library( quick SHARED ${quickFitSources} G__quick.cxx )
+add_dependencies( quick RooFitExtensions )
 
-#add executables
+# Build library
+target_link_libraries( quick ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} )
+
+# Build executables
 
 file(GLOB exePaths app/*)
 
@@ -72,7 +76,7 @@ foreach (_exePath ${exePaths})
 	get_filename_component(_exeName ${_exePath} NAME_WE)
 	get_filename_component(_exeFile ${_exePath} NAME)
 	add_executable( ${_exeName} app/${_exeFile} )
-	target_link_libraries( ${_exeName} quick ${ROOT_LIBRARIES} ${Boost_LIBRARIES} RooFitExtensions )
+	target_link_libraries( ${_exeName} quick ${Boost_LIBRARIES} )
 endforeach()
 
 
