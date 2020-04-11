@@ -11,9 +11,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
 set(CMAKE_INSTALL_LIBDIR ${PROJECT_SOURCE_DIR}/lib)
 set(TARGET_INSTALL_AREA ${PROJECT_SOURCE_DIR})
 set(SHARED_INSTALL_AREA ${PROJECT_SOURCE_DIR}/lib)
-set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_SOURCE_DIR}/cmake)
-
-include(cmake/CMakeLists.txt.external)
+set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${PROJECT_SOURCE_DIR}/cmake)
 
 file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
@@ -32,11 +30,19 @@ find_package( Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
 
 # require RooFitExtensions
-find_package(RooFitExtensions)
-if(NOT RooFitExtensions_FOUND)
-       QUICkFIT_ADD_ROOFITEXTENSIONS()
+find_package(RooFitExtensions QUIET)
+if(RooFitExtensions_FOUND)
+	include_directories(${RooFitExtensions_INCLUDE_DIRS})
+else()
+        execute_process(COMMAND sh ${PROJECT_SOURCE_DIR}/scripts/install_roofitext.sh ${PROJECT_SOURCE_DIR}/external ${PROJECT_SOURCE_DIR})
+        if(EXISTS ${PROJECT_SOURCE_DIR}/external/RooFitExtensions)
+       		add_subdirectory(${PROJECT_SOURCE_DIR}/external/RooFitExtensions)
+	else()
+		message(FATAL_ERROR "Folder ${PROJECT_SOURCE_DIR}/external/RooFitExtensions is not created properly")
+	endif()
 endif() 
 
+# Loop over source code
 include_directories(${PROJECT_SOURCE_DIR}/inc)
 
 set(quickFitHeaders "")

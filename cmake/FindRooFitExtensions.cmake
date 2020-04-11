@@ -7,7 +7,7 @@
 
 FIND_PATH(RooFitExtensions_INCLUDE_DIR HINTS) # Add your path here
 
-FIND_LIBRARY(RooFitExtensions_LIBRARY NAMES RooFitExtensions RooFitExtensions.so RooFitExtensions.dylib HINTS) # Add your path here
+FIND_LIBRARY(RooFitExtensions_LIBRARY NAMES libRooFitExtensions.so libRooFitExtensions.dylib HINTS) # Add your path here
 
 INCLUDE(FindPackageHandleStandardArgs)
 # handle the QUIETLY and REQUIRED arguments and set RooFitExtensions_FOUND to TRUE
