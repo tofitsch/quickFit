@@ -15,6 +15,7 @@
 #pragma link C++ class asimovTool+;
 #pragma link C++ class limitTool+;
 
+/* Custom classes (other than those in RooFitExtensions) */
 #pragma link C++ class FlexibleInterpVarExt+;
 #pragma link C++ class FlexibleInterpVarMkII+;
 #pragma link C++ class HggMG5aMCNLOLineShapePdf+;

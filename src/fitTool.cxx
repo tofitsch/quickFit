@@ -24,6 +24,8 @@ fitTool::fitTool() {
   _saveFitResult = false;
   _status = -1;
   _GKIntegrator = false;
+  _saveNP = false;
+  _errorLevel = -1;
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
@@ -135,7 +137,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
     }
     // Get important values to save
     double nllVal = nll->getVal();
-    std::map<std::string, double> muMap;
+    std::map<std::string, double> muMap, NPMap;
     std::map<std::string, double> muErrorUpMap;
     std::map<std::string, double> muErrorDownMap;
     for (RooLinkedListIter it = _paramList->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
@@ -158,6 +160,12 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
       }
     }
 
+    if(_saveNP){
+      for (RooLinkedListIter it = mc->GetNuisanceParameters()->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
+	NPMap[NP->GetName()] = NP->getVal();
+	nllTree->Branch( NP->GetName(), &(NPMap[NP->GetName()]));
+      }
+    }
     nllTree->Fill();
     nllTree->Write();
     if (_saveWS) {
@@ -173,6 +181,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
 
 void fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
   RooMinimizer minim(*nll);
+  if(_errorLevel>0) minim.setErrorLevel(_errorLevel);
   minim.setStrategy( _minStrat );
   minim.setPrintLevel( _printLevel-1 );
   if (_printLevel < 0) RooMsgService::instance().setGlobalKillBelow(RooFit::FATAL);

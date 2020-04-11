@@ -34,9 +34,11 @@ find_package(RooFitExtensions QUIET)
 if(RooFitExtensions_FOUND)
 	include_directories(${RooFitExtensions_INCLUDE_DIRS})
 else()
-        execute_process(COMMAND sh ${PROJECT_SOURCE_DIR}/scripts/install_roofitext.sh ${PROJECT_SOURCE_DIR}/external ${PROJECT_SOURCE_DIR})
-        if(EXISTS ${PROJECT_SOURCE_DIR}/external/RooFitExtensions)
-       		add_subdirectory(${PROJECT_SOURCE_DIR}/external/RooFitExtensions)
+        execute_process(COMMAND sh ${PROJECT_SOURCE_DIR}/scripts/install_roofitext.sh ${PROJECT_SOURCE_DIR}/external)
+	set(RooFitExtensions_INSTALL_DIR ${PROJECT_SOURCE_DIR}/external/RooFitExtensions)
+        if(EXISTS ${RooFitExtensions_INSTALL_DIR})
+       		add_subdirectory(${RooFitExtensions_INSTALL_DIR})
+		include_directories(${RooFitExtensions_INSTALL_DIR})
 	else()
 		message(FATAL_ERROR "Folder ${PROJECT_SOURCE_DIR}/external/RooFitExtensions is not created properly")
 	endif()
@@ -72,7 +74,7 @@ add_library( quick SHARED ${quickFitSources} G__quick.cxx )
 add_dependencies( quick RooFitExtensions )
 
 # Build library
-target_link_libraries( quick ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} )
+target_link_libraries( quick ${ROOT_LIBRARIES} RooFitExtensions )
 
 # Build executables
 

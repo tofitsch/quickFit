@@ -13,8 +13,8 @@ using namespace RooStats;
 class fitTool : public TObject{
 private:
   TString _minAlgo, _outputFile, _ssName;
-  float _minTolerance;
-  bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult, _GKIntegrator;
+  float _minTolerance, _errorLevel;
+  bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult, _GKIntegrator, _saveNP;
   int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS; 
   RooArgSet *_externalConstraint, *_paramList;
   int _status;
@@ -40,6 +40,8 @@ public:
   void setExternalConstraint( RooArgSet* set ) { _externalConstraint = set; };
   void setParamList( RooArgSet* set ) { _paramList = set; };
   void setGKIntegrator( bool flag ) { _GKIntegrator = flag; };
+  void setErrorLevel( float level ) { _errorLevel = level; };
+  void setSaveNP( bool flag ) { _saveNP = flag; };
   bool checkModel(const RooStats::ModelConfig &model, bool throwOnFail=false) ;
   int profileToData(ModelConfig *mc, RooAbsData *data);
   void minimize(RooAbsReal* nll, ModelConfig *mc);

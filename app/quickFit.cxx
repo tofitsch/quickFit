@@ -32,6 +32,7 @@ bool _useSIMPLEX = false;
 bool _nllOffset = true;
 bool _fixStarCache = false;
 float _minTolerance = 0.001;
+float _errorLevel = -1;
 int _minStrategy = 1;
 int _optConst = 2;
 int _printLevel = 2;
@@ -39,6 +40,7 @@ int _nCPU = 1;
 bool _saveFitResult = true;
 bool _GKIntegrator = false;
 int _storageLevel = 1;
+bool _saveNP = false;
 
 int main( int argc, char** argv )
 {
@@ -103,6 +105,10 @@ int main( int argc, char** argv )
                          "Use Gauss Kronrod Integrator." )
     ( "storageLevel",  po::value<int>(&_storageLevel)->default_value(_storageLevel),
       "Set storage level." )
+    ( "saveNP",  po::value<bool>(&_saveNP)->default_value(_saveNP),
+                         "Save nuisance parameter values in fit result." )
+    ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
+                         "Set error level." )
     ;
 
   po::variables_map vm;
@@ -234,9 +240,11 @@ int main( int argc, char** argv )
   fitter->setExternalConstraint( &externalConstrSet );
   fitter->setParamList( &fitPOIs );
   fitter->setGKIntegrator( _GKIntegrator );
+  fitter->setSaveNP( _saveNP );
   fitter->saveFitResult( _saveFitResult);
   fitter->setStorageLevel( _storageLevel );
-  
+  fitter->setErrorLevel( _errorLevel );
+    
   // Sanity checks on model 
   if (_checkWS) {
     cout << "Performing sanity checks on model..." << endl;
