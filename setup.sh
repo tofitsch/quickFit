@@ -3,10 +3,7 @@
 export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase # use your path
 source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh
 lsetup "root 6.20.02-x86_64-centos7-gcc8-opt" 
-#lsetup "root 6.18.04-x86_64-centos7-gcc8-opt" 
-#source /cvmfs/sft.cern.ch/lcg/app/releases/ROOT/6.20.02/x86_64-centos7-gcc48-opt/bin/thisroot.sh
 lsetup cmake
-lsetup "boost boost-1.66.0-python2.7-x86_64-slc6-gcc62"
 
 ulimit -S -s unlimited
 
