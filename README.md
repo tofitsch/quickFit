@@ -5,7 +5,7 @@ Tool for quickly fitting a data in a RooWorkspace
 ```
 git clone ssh://git@gitlab.cern.ch:7999/atlas_higgs_combination/software/quickFit.git
 cd quickFit
-git submodule update --init RooFitExtensions
+git checkout development
 source setup.sh
 mkdir build && cd build && cmake .. && make && cd ..
 ```
