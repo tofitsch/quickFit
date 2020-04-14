@@ -11,7 +11,6 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
 set(CMAKE_INSTALL_LIBDIR ${PROJECT_SOURCE_DIR}/lib)
 set(TARGET_INSTALL_AREA ${PROJECT_SOURCE_DIR})
 set(SHARED_INSTALL_AREA ${PROJECT_SOURCE_DIR}/lib)
-set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${PROJECT_SOURCE_DIR}/cmake)
 
 file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
@@ -26,25 +25,15 @@ find_package( ROOT REQUIRED COMPONENTS RIO RooFitCore RooFit HistFactory RooStat
 include(${ROOT_USE_FILE})
 
 # require Boost
-set(Boost_INCLUDE_DIR /cvmfs/sft.cern.ch/lcg/releases/LCG_95/Boost/1.69.0/x86_64-centos7-gcc8-opt/include)
-set(Boost_LIBRARY_DIR /cvmfs/sft.cern.ch/lcg/releases/LCG_95/Boost/1.69.0/x86_64-centos7-gcc8-opt/lib)
+list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST__HOME})
 find_package( Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
 
 # require RooFitExtensions
-find_package(RooFitExtensions QUIET)
-if(RooFitExtensions_FOUND)
-	include_directories(${RooFitExtensions_INCLUDE_DIRS})
-else()
-        execute_process(COMMAND sh ${PROJECT_SOURCE_DIR}/scripts/install_roofitext.sh ${PROJECT_SOURCE_DIR}/external)
-	set(RooFitExtensions_INSTALL_DIR ${PROJECT_SOURCE_DIR}/external/RooFitExtensions)
-        if(EXISTS ${RooFitExtensions_INSTALL_DIR})
-       		add_subdirectory(${RooFitExtensions_INSTALL_DIR})
-		include_directories(${RooFitExtensions_INSTALL_DIR})
-	else()
-		message(FATAL_ERROR "Folder ${PROJECT_SOURCE_DIR}/external/RooFitExtensions is not created properly")
-	endif()
-endif() 
+list(APPEND CMAKE_PREFIX_PATH $ENV{RooFitExtensions_DIR})
+find_package(RooFitExtensions REQUIRED CONFIG)
+include_directories(${RooFitExtensions_INCLUDE_DIRS})
+link_directories(${RooFitExtensions_LIBRARY_DIRS})
 
 # Loop over source code
 include_directories(${PROJECT_SOURCE_DIR}/inc)
@@ -73,10 +62,9 @@ endforeach()
 ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF inc/LinkDef.h)
 
 add_library( quick SHARED ${quickFitSources} G__quick.cxx )
-add_dependencies( quick RooFitExtensions )
 
 # Build library
-target_link_libraries( quick ${ROOT_LIBRARIES} RooFitExtensions )
+target_link_libraries( quick ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} )
 
 # Build executables
 

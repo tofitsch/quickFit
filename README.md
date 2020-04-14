@@ -2,13 +2,37 @@
 Tool for quickly fitting a data in a RooWorkspace
 
 ## Installation
+To begin with, run
 ```
 git clone ssh://git@gitlab.cern.ch:7999/atlas_higgs_combination/software/quickFit.git
 cd quickFit
-git submodule update --init RooFitExtensions
-source setup.sh
+```
+
+Then if you are on lxplus, please run
+```
+source setup_lxplus.sh
+```
+Otherwise please make sure ROOT, cmake, and boost are set up correctly.
+
+The quickFit package depends on [RooFitExtensions](https://gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions). If the user has not installed the package, please first run
+```
+sh scripts/install_roofitext.sh
+```
+Otherwise, in case cmake cannot find the package, please make sure to declare the following environment variable that points to the RooFitExtensions installation or the folder contains RooFitExtensionsConfig.cmake
+```
+export RooFitExtensions_DIR=<your path>
+```
+
+Now we can proceed to installation. The quickFit package now has moved to cmake:
+```
 mkdir build && cd build && cmake .. && make && cd ..
 ```
+
+After the compilation is finished, everytime before using quickFit one only needs to run the following
+```
+source setup_lxplus.sh
+```
+or the equivalent script on other clusters (TODO: use cmake to automatically generate the setup script)
 
 ## Fitting your workspace
 Simple fit with MIGRAD
