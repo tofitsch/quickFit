@@ -25,7 +25,7 @@ find_package( ROOT REQUIRED COMPONENTS RIO RooFitCore RooFit HistFactory RooStat
 include(${ROOT_USE_FILE})
 
 # require Boost
-list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST__HOME})
+list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
 find_package( Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
 

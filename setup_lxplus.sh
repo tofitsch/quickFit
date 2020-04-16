@@ -1,15 +1,11 @@
 #!/bin/bash
 
 # Setup software
-export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase # use your path
-source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh
-lsetup "root 6.20.02-x86_64-centos7-gcc8-opt" 
-lsetup cmake
+source /cvmfs/sft.cern.ch/lcg/releases/LCG_97_ATLAS_1/CMake/3.14.3/x86_64-centos7-gcc8-opt/CMake-env.sh
+source /cvmfs/sft.cern.ch/lcg/releases/LCG_97_ATLAS_1/ROOT/v6.20.02/x86_64-centos7-gcc8-opt/ROOT-env.sh
 
 # More memory
 ulimit -S -s unlimited
-
-export BOOST__HOME=/cvmfs/sft.cern.ch/lcg/releases/LCG_95/Boost/1.69.0/x86_64-centos7-gcc8-opt/
 
 # Greet the user
 if [ $_DIRFIT ]; then
