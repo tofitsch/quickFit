@@ -8,31 +8,36 @@ git clone ssh://git@gitlab.cern.ch:7999/atlas_higgs_combination/software/quickFi
 cd quickFit
 ```
 
-Then if you are on lxplus, please run
+Then please set up ROOT, cmake, and boost. If you are on lxplus, you can directly run
 ```
 source setup_lxplus.sh
 ```
-Otherwise please make sure ROOT, cmake, and boost are set up correctly.
 
-The quickFit package depends on [RooFitExtensions](https://gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions). If the user has not installed the package, please first run
+The quickFit package depends on [RooFitExtensions](https://gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions). If the package is not installed yet in your environment, please first run
 ```
 sh scripts/install_roofitext.sh
 ```
-Otherwise, in case cmake cannot find the package, please make sure to declare the following environment variable that points to the RooFitExtensions installation or the folder contains RooFitExtensionsConfig.cmake
+If it is already installed but cmake cannot find the package, please make sure to declare the following environment variable that points to the RooFitExtensions installation path or the folder contains RooFitExtensionsConfig.cmake
 ```
 export RooFitExtensions_DIR=<your path>
 ```
 
-Now we can proceed to installation. The quickFit package now has moved to cmake:
+Now we can proceed to installation. The quickFit package has moved to cmake:
 ```
 mkdir build && cd build && cmake .. && make && cd ..
 ```
 
-After the compilation is finished, everytime before using quickFit one only needs to run the following
+On clusters like lxplus where the user does not have privilege to install software this is generally sufficient. Everytime before using quickFit, one only needs to run the following
 ```
 source setup_lxplus.sh
 ```
-or the equivalent script on other clusters (TODO: use cmake to automatically generate the setup script)
+If the user is using a different cluster other than lxplus, one is advised prepare such a setup script following the example provided for lxplus (it is basically setting up ROOT, boost, and cmake, and declare paths to executables and libraries).
+
+If the user has privilege to install software (e.g. on a docker image or personal computer), one could run
+```
+make install
+```
+under "build" directory to copy the executables and libraries to the system paths.
 
 ## Fitting your workspace
 Simple fit with MIGRAD
