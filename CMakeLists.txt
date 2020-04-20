@@ -83,11 +83,3 @@ endforeach()
 install(TARGETS ${quickApp} DESTINATION bin)
 install(TARGETS quick LIBRARY DESTINATION lib)
 install(FILES ${PROJECT_SOURCE_DIR}/lib/libquick_rdict.pcm ${PROJECT_SOURCE_DIR}/lib/libquick.rootmap DESTINATION lib)
-
-# general post-compile installation of the package
-# required for other packages to discover this one via CMake
-install(
-  TARGETS quickFit
-  EXPORT quickFitConfig
-  DESTINATION cmake
-  )
