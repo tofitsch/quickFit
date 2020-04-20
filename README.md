@@ -27,17 +27,17 @@ Now we can proceed to installation. The quickFit package has moved to cmake:
 mkdir build && cd build && cmake .. && make && cd ..
 ```
 
-On clusters like lxplus where the user does not have privilege to install software this is generally sufficient. Everytime before using quickFit, one only needs to run the following
+On clusters like lxplus where the user does not have the privilege to install software this is generally sufficient. Later every time before using quickFit, one only needs to run the following
 ```
 source setup_lxplus.sh
 ```
-If the user is using a different cluster other than lxplus, one is advised prepare such a setup script following the example provided for lxplus (it is basically setting up ROOT, boost, and cmake, and declare paths to executables and libraries).
+If the user is on a different cluster other than lxplus and does not have cvmfs, one is advised prepare such a setup script following the lxplus example (it is basically setting up ROOT, boost, and cmake, and declare paths to executables and libraries).
 
-If the user has privilege to install software (e.g. on a docker image or personal computer), one could run
+If the user has the privilege to install software (e.g. on a docker image or personal computer), one could run
 ```
 make install
 ```
-under "build" directory to copy the executables and libraries to the system paths.
+under "build" directory to copy the executables and libraries to the system paths, such that you do not need to run the setup script in the future.
 
 ## Fitting your workspace
 Simple fit with MIGRAD
