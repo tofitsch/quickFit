@@ -70,11 +70,24 @@ target_link_libraries( quick ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} )
 
 file(GLOB exePaths app/*)
 
+set(quickApp "")
+
 foreach (_exePath ${exePaths})
 	get_filename_component(_exeName ${_exePath} NAME_WE)
 	get_filename_component(_exeFile ${_exePath} NAME)
 	add_executable( ${_exeName} app/${_exeFile} )
 	target_link_libraries( ${_exeName} quick ${Boost_LIBRARIES} )
+	list(APPEND quickApp ${_exeName})
 endforeach()
 
+install(TARGETS ${quickApp} DESTINATION bin)
+install(TARGETS quick LIBRARY DESTINATION lib)
+install(FILES ${PROJECT_SOURCE_DIR}/lib/libquick_rdict.pcm ${PROJECT_SOURCE_DIR}/lib/libquick.rootmap DESTINATION lib)
 
+# general post-compile installation of the package
+# required for other packages to discover this one via CMake
+install(
+  TARGETS quickFit
+  EXPORT quickFitConfig
+  DESTINATION cmake
+  )
