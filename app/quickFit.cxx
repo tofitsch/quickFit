@@ -41,6 +41,7 @@ bool _saveFitResult = true;
 bool _GKIntegrator = false;
 int _storageLevel = 1;
 bool _saveNP = false;
+bool _setSumW2 = false;
 
 int main( int argc, char** argv )
 {
@@ -107,6 +108,8 @@ int main( int argc, char** argv )
       "Set storage level." )
     ( "saveNP",  po::value<bool>(&_saveNP)->default_value(_saveNP),
                          "Save nuisance parameter values in fit result." )
+    ( "setSumW2",  po::value<bool>(&_setSumW2)->default_value(_setSumW2),
+                         "Set SumW2 error" )
     ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
                          "Set error level." )
     ;
@@ -244,7 +247,7 @@ int main( int argc, char** argv )
   fitter->saveFitResult( _saveFitResult);
   fitter->setStorageLevel( _storageLevel );
   fitter->setErrorLevel( _errorLevel );
-    
+  fitter->setSumW2( _setSumW2 );
   // Sanity checks on model 
   if (_checkWS) {
     cout << "Performing sanity checks on model..." << endl;

@@ -14,7 +14,7 @@ class fitTool : public TObject{
 private:
   TString _minAlgo, _outputFile, _ssName;
   float _minTolerance, _errorLevel;
-  bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult, _GKIntegrator, _saveNP;
+  bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult, _GKIntegrator, _saveNP, _doSumW2;
   int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS; 
   RooArgSet *_externalConstraint, *_paramList;
   int _status;
@@ -42,6 +42,7 @@ public:
   void setGKIntegrator( bool flag ) { _GKIntegrator = flag; };
   void setErrorLevel( float level ) { _errorLevel = level; };
   void setSaveNP( bool flag ) { _saveNP = flag; };
+  void setSumW2( bool flag ) { _doSumW2 = flag; };
   bool checkModel(const RooStats::ModelConfig &model, bool throwOnFail=false) ;
   int profileToData(ModelConfig *mc, RooAbsData *data);
   void minimize(RooAbsReal* nll, ModelConfig *mc);

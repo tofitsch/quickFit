@@ -1,5 +1,7 @@
 #include "fitTool.h"
 
+#include "RooMinimizerExt.h"
+
 ClassImp(fitTool)
 
 fitTool::fitTool() {
@@ -180,7 +182,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
 }
 
 void fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
-  RooMinimizer minim(*nll);
+  RooMinimizerExt minim(*nll);
   if(_errorLevel>0) minim.setErrorLevel(_errorLevel);
   minim.setStrategy( _minStrat );
   minim.setPrintLevel( _printLevel-1 );
@@ -204,6 +206,58 @@ void fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
   // Perform fit with MIGRAD
   _status += minim.minimize( _minAlgo );
 
+  // Copied from RooAbsPdf::fitTo()
+  if (_doSumW2==1 && minim.getNPar()>0) {
+    // Make list of RooNLLVar components of FCN
+    RooArgSet* comps = nll->getComponents();
+    vector<RooNLLVar*> nllComponents;
+    nllComponents.reserve(comps->getSize());
+    TIterator* citer = comps->createIterator();
+    RooAbsArg* arg;
+    while ((arg=(RooAbsArg*)citer->Next())) {
+      RooNLLVar* nllComp = dynamic_cast<RooNLLVar*>(arg);
+      if (!nllComp) continue;
+      nllComponents.push_back(nllComp);
+    }
+    delete citer;
+    delete comps; 
+    
+    // Calculated corrected errors for weighted likelihood fits
+    RooFitResult* rw = minim.save();
+    for (vector<RooNLLVar*>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it) {
+      (*it)->applyWeightSquared(kTRUE);
+    }
+    cout << "Calculating sum-of-weights-squared correction matrix for covariance matrix" << endl;
+    minim.hesse();
+    RooFitResult* rw2 = minim.save();
+    for (vector<RooNLLVar*>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it) {
+      (*it)->applyWeightSquared(kFALSE);
+    }
+    
+    // Apply correction matrix
+    const TMatrixDSym& matV = rw->covarianceMatrix();
+    TMatrixDSym matC = rw2->covarianceMatrix();
+    using ROOT::Math::CholeskyDecompGenDim;
+    CholeskyDecompGenDim<Double_t> decomp(matC.GetNrows(), matC);
+    if (!decomp) {
+      cerr << "ERROR: Cannot apply sum-of-weights correction to covariance matrix: correction matrix calculated with weight-squared is singular" << endl;
+    } else {
+      // replace C by its inverse
+      decomp.Invert(matC); 
+      // the class lies about the matrix being symmetric, so fill in the
+      // part above the diagonal
+      for (int i = 0; i < matC.GetNrows(); ++i)
+	for (int j = 0; j < i; ++j) matC(j, i) = matC(i, j);
+      matC.Similarity(matV);
+      // C now contiains V C^-1 V
+      // Propagate corrected errors to parameters objects
+      minim.applyCovMatrix(matC);
+    }
+    
+    delete rw;
+    delete rw2;
+  }
+  
   if ( _useHESSE ) {
     cout << endl << "Starting fit with HESSE..." << endl;
     _status += minim.hesse();
