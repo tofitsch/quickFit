@@ -206,8 +206,15 @@ void fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
   // Perform fit with MIGRAD
   _status += minim.minimize( _minAlgo );
 
+  if ( _useHESSE ) {
+    cout << endl << "Starting fit with HESSE..." << endl;
+    _status += minim.hesse();
+    minim.save("hesse","")->Print();
+  }
+
   // Copied from RooAbsPdf::fitTo()
   if (_doSumW2==1 && minim.getNPar()>0) {
+    cout<<endl<<"Evaluating SumW2 error..."<<endl<<endl;
     // Make list of RooNLLVar components of FCN
     RooArgSet* comps = nll->getComponents();
     vector<RooNLLVar*> nllComponents;
@@ -256,12 +263,6 @@ void fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
     
     delete rw;
     delete rw2;
-  }
-  
-  if ( _useHESSE ) {
-    cout << endl << "Starting fit with HESSE..." << endl;
-    _status += minim.hesse();
-    minim.save("hesse","")->Print();
   }
 
   if ( _useMINOS > 0 ) {
