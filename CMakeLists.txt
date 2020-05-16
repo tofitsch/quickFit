@@ -27,7 +27,6 @@ include(${ROOT_USE_FILE})
 # require Boost
 list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
 find_package( Boost REQUIRED COMPONENTS program_options )
-include_directories(${Boost_INCLUDE_DIRS})
 
 # require RooFitExtensions
 list(APPEND CMAKE_PREFIX_PATH $ENV{RooFitExtensions_DIR})
@@ -76,7 +75,7 @@ foreach (_exePath ${exePaths})
 	get_filename_component(_exeName ${_exePath} NAME_WE)
 	get_filename_component(_exeFile ${_exePath} NAME)
 	add_executable( ${_exeName} app/${_exeFile} )
-	target_link_libraries( ${_exeName} quick ${Boost_LIBRARIES} )
+	target_link_libraries( ${_exeName} quick Boost::program_options )
 	list(APPEND quickApp ${_exeName})
 endforeach()
 
