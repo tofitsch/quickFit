@@ -176,7 +176,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
       mc->GetWS()->saveSnapshot( _ssName, everything);
       mc->GetWS()->Write();
     }
-    tout->Close();
+    fout->Close();
   }
   return _status;
 }
