@@ -27,6 +27,7 @@ include(${ROOT_USE_FILE})
 # require Boost
 list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
 find_package( Boost REQUIRED COMPONENTS program_options )
+include_directories(${Boost_INCLUDE_DIRS})
 
 # require RooFitExtensions
 list(APPEND CMAKE_PREFIX_PATH $ENV{RooFitExtensions_DIR})
