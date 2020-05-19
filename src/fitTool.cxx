@@ -1,33 +1,40 @@
 #include "fitTool.h"
 
+#include "RooMinimizerExt.h"
+
+ClassImp(fitTool)
+
 fitTool::fitTool() {
   // Default values for the minimizer
   _minAlgo = "Minuit2";
+  _outputFile = "";
+  _ssName = "ucmles";
   _minTolerance = 1E-03;
   _minStrat = 1;
   _nllOffset = true;
   _nCPU = 1;
   _optConst = 2;
   _printLevel = 2;
-  _useHESSE = true;
-  _useMINOS = true;
+  _useHESSE = false;
+  _useMINOS = 0;
   _useSIMPLEX = false;
   _fixStarCache = false;
   _saveWS = false;
   _externalConstraint = NULL;
+  _paramList = NULL;
   _saveErrors = false;
   _saveFitResult = false;
+  _status = -1;
+  _GKIntegrator = false;
+  _saveNP = false;
+  _errorLevel = -1;
 }
-
-using namespace std;
-using namespace RooFit;
-using namespace RooStats;
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
 // ----------------------------------------------------------------------------------------------------- 
   bool ok = true; 
   std::ostringstream errors;
-  std::auto_ptr<TIterator> iter;
+  std::unique_ptr<TIterator> iter;
   RooAbsPdf *pdf = model.GetPdf(); 
   if (pdf == 0) throw std::invalid_argument("Model without Pdf");
    
@@ -97,7 +104,7 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
   }
 
   // check the rest of the pdf
-  std::auto_ptr<RooArgSet> params(pdf->getParameters(*model.GetObservables()));
+  std::unique_ptr<RooArgSet> params(pdf->getParameters(*model.GetObservables()));
   iter.reset(params->createIterator());
   for (RooAbsArg *a = (RooAbsArg *) iter->Next(); a != 0; a = (RooAbsArg *) iter->Next()) {
     if (a->isConstant() || allowedToFloat.contains(*a)) continue;
@@ -115,11 +122,178 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
 
 int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
 // ----------------------------------------------------------------------------------------------------- 
-  RooAbsPdf *pdf=mc->GetPdf();
+  setBinnedLHAttr(mc);
+  if(_GKIntegrator) RooAbsReal::defaultIntegratorConfig()->method1D().setLabel("RooAdaptiveGaussKronrodIntegrator1D") ; // Better numerical integrator
+  unique_ptr<RooAbsReal> nll(createNLL(mc, data));
+
+  minimize(nll.get(), mc);
+  
+  if ( _outputFile != "" ) { 
+    cout << endl << "Saving results to " << _outputFile << endl;
+    // Create output file and save fit results
+    TFile *fout = new TFile( _outputFile, "RECREATE" );
+    fout->cd();
+
+    if(_saveFitResult&&(_status!=-1)){
+      _result.get()->Write();//zirui
+    }
+    // Get important values to save
+    double nllVal = nll->getVal();
+    std::map<std::string, double> muMap, NPMap;
+    std::map<std::string, double> muErrorUpMap;
+    std::map<std::string, double> muErrorDownMap;
+    for (RooLinkedListIter it = _paramList->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
+      muMap[POI->GetName()] = POI->getVal();
+      if (_saveErrors) {
+	muErrorUpMap[POI->GetName()] = POI->getErrorHi();
+	muErrorDownMap[POI->GetName()] = POI->getErrorLo();
+      }
+    }
+    
+    // Save values to TTree
+    TTree *nllTree = new TTree("nllscan", "nllscan");
+    nllTree->Branch( "status", &_status);
+    nllTree->Branch( "nll", &nllVal);
+    for (RooLinkedListIter it = _paramList->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
+      nllTree->Branch( POI->GetName(), &(muMap[POI->GetName()]) );
+      if (_saveErrors) {
+	nllTree->Branch((std::string(POI->GetName()) + "__up").c_str(), &(muErrorUpMap[POI->GetName()]));
+	nllTree->Branch((std::string(POI->GetName()) + "__down").c_str(), &(muErrorDownMap[POI->GetName()]));
+      }
+    }
+
+    if(_saveNP){
+      for (RooLinkedListIter it = mc->GetNuisanceParameters()->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
+	NPMap[NP->GetName()] = NP->getVal();
+	nllTree->Branch( NP->GetName(), &(NPMap[NP->GetName()]));
+      }
+    }
+    nllTree->Fill();
+    nllTree->Write();
+    if (_saveWS) {
+      RooArgSet everything;
+      utils::collectEverything(mc, &everything);
+      mc->GetWS()->saveSnapshot( _ssName, everything);
+      mc->GetWS()->Write();
+    }
+    tout->Close();
+  }
+  return _status;
+}
+
+void fitTool::minimize(RooAbsReal* nll, ModelConfig* mc){
+  RooMinimizerExt minim(*nll);
+  if(_errorLevel>0) minim.setErrorLevel(_errorLevel);
+  minim.setStrategy( _minStrat );
+  minim.setPrintLevel( _printLevel-1 );
+  if (_printLevel < 0) RooMsgService::instance().setGlobalKillBelow(RooFit::FATAL);
+  minim.setProfile(); /* print out time */
+  minim.setEps( _minTolerance / 0.001 );
+  minim.setOffsetting( _nllOffset );
+  if (_optConst > 0) minim.optimizeConst( _optConst );
+
+  // Line suggested by Stefan, to avoid running out function calls when there are many parameters
+  minim.setMaxFunctionCalls(5000*mc->GetPdf()->getVariables()->getSize());
+  
+  _status = 0;
+  
+  if ( _useSIMPLEX ) {
+    cout << endl << "Starting fit with SIMPLEX..." << endl;
+    _status += minim.simplex();
+  }
+
+  minim.setMinimizerType(_minAlgo);
+  // Perform fit with MIGRAD
+  _status += minim.minimize( _minAlgo );
+
+  if ( _useHESSE ) {
+    cout << endl << "Starting fit with HESSE..." << endl;
+    _status += minim.hesse();
+    minim.save("hesse","")->Print();
+  }
+
+  // Copied from RooAbsPdf::fitTo()
+  if (_doSumW2==1 && minim.getNPar()>0) {
+    cout<<endl<<"Evaluating SumW2 error..."<<endl<<endl;
+    // Make list of RooNLLVar components of FCN
+    RooArgSet* comps = nll->getComponents();
+    vector<RooNLLVar*> nllComponents;
+    nllComponents.reserve(comps->getSize());
+    TIterator* citer = comps->createIterator();
+    RooAbsArg* arg;
+    while ((arg=(RooAbsArg*)citer->Next())) {
+      RooNLLVar* nllComp = dynamic_cast<RooNLLVar*>(arg);
+      if (!nllComp) continue;
+      nllComponents.push_back(nllComp);
+    }
+    delete citer;
+    delete comps; 
+    
+    // Calculated corrected errors for weighted likelihood fits
+    RooFitResult* rw = minim.save();
+    for (vector<RooNLLVar*>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it) {
+      (*it)->applyWeightSquared(kTRUE);
+    }
+    cout << "Calculating sum-of-weights-squared correction matrix for covariance matrix" << endl;
+    minim.hesse();
+    RooFitResult* rw2 = minim.save();
+    for (vector<RooNLLVar*>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it) {
+      (*it)->applyWeightSquared(kFALSE);
+    }
+    
+    // Apply correction matrix
+    const TMatrixDSym& matV = rw->covarianceMatrix();
+    TMatrixDSym matC = rw2->covarianceMatrix();
+    using ROOT::Math::CholeskyDecompGenDim;
+    CholeskyDecompGenDim<Double_t> decomp(matC.GetNrows(), matC);
+    if (!decomp) {
+      cerr << "ERROR: Cannot apply sum-of-weights correction to covariance matrix: correction matrix calculated with weight-squared is singular" << endl;
+    } else {
+      // replace C by its inverse
+      decomp.Invert(matC); 
+      // the class lies about the matrix being symmetric, so fill in the
+      // part above the diagonal
+      for (int i = 0; i < matC.GetNrows(); ++i)
+	for (int j = 0; j < i; ++j) matC(j, i) = matC(i, j);
+      matC.Similarity(matV);
+      // C now contiains V C^-1 V
+      // Propagate corrected errors to parameters objects
+      minim.applyCovMatrix(matC);
+    }
+    
+    delete rw;
+    delete rw2;
+  }
+
+  if ( _useMINOS > 0 ) {
+    cout << endl << "Starting fit with MINOS..." << endl;
+    if( _useMINOS == 1){
+      cout << endl << "Evaluating MINOS errors for all POIs..." << endl;
+      _status += minim.minos( *_paramList );
+    }
+    else if( _useMINOS == 2){
+      cout << endl << "Evaluating MINOS errors for all NPs..." << endl;
+      _status += minim.minos( *mc->GetNuisanceParameters() );
+    }
+    else if( _useMINOS == 3){
+      cout << endl << "Evaluating MINOS errors for both POIs and NPs..." << endl;
+      _status += minim.minos( RooArgSet(*_paramList, *mc->GetNuisanceParameters()) );
+    }
+    else{
+      cout << endl << "Unknown code for MINOS fit " << _useMINOS
+	   << " assume running MINOS only on POIs..." << endl;
+      _status += minim.minos( *_paramList );
+    }
+  }
+
+  if(_saveFitResult) _result.reset(minim.save("fitResult","Fit Results"));
+}
+
+void fitTool::setBinnedLHAttr(ModelConfig *mc){
   RooWorkspace *w=mc->GetWS();
 
   RooArgSet funcs = w->allPdfs();
-  std::auto_ptr<TIterator> iter(funcs.createIterator());
+  std::unique_ptr<TIterator> iter(funcs.createIterator());
   for ( RooAbsPdf* v = (RooAbsPdf*)iter->Next(); v!=0; v = (RooAbsPdf*)iter->Next() ) {
     std::string name = v->GetName();
     if (v->IsA() == RooRealSumPdf::Class()) {
@@ -127,105 +301,35 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
       v->setAttribute("BinnedLikelihood", true);
     }
   }
-  
+}
+
+RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data){
+  RooAbsPdf *pdf=mc->GetPdf();
   TStopwatch timer1;
   std::cout << "   Building NLL..." << std::endl;
   //RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU,3), 
-  if (_fixStarCache) utils::fixRooStarCache( w );
-  RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU),
-				   Constrain(*mc->GetNuisanceParameters()),
-				   GlobalObservables(*mc->GetGlobalObservables()),
-				   ConditionalObservables(*mc->GetConditionalObservables()),
-				   ExternalConstraints(*_externalConstraint));
-  if (_fixStarCache) utils::fixRooStarCache( w ); // needs to be done twice.
+  if (_fixStarCache) utils::fixRooStarCache( mc->GetWS() );
+  RooAbsReal* nll=pdf->createNLL(*data, NumCPU(_nCPU),
+				 Constrain(*mc->GetNuisanceParameters()),
+				 GlobalObservables(*mc->GetGlobalObservables()),
+				 ConditionalObservables(*mc->GetConditionalObservables()),
+				 ExternalConstraints(*_externalConstraint));
+  if (_fixStarCache) utils::fixRooStarCache( mc->GetWS() ); // needs to be done twice.
   nll->enableOffsetting( _nllOffset );
 
   timer1.Stop();
   double t_cpu_ = timer1.CpuTime()/60.;
   double t_real_ = timer1.RealTime()/60.;
   printf("   NLL built in %.2f min (cpu), %.2f min (real)\n", t_cpu_, t_real_);
-
-  //ROOT::Math::MinimizerOptions::SetDefaultTolerance( _minTolerance / 0.001 );
-  
-  RooMinimizer minim(*nll);
-  minim.setStrategy( _minStrat );
-  minim.setPrintLevel( _printLevel-1 );
-  minim.setProfile(); /* print out time */
-  minim.setEps( _minTolerance / 0.001 );
-  minim.setOffsetting( _nllOffset );
-  if (_optConst > 0) minim.optimizeConst( _optConst );
-
-  // Line suggested by Stefan, to avoid running out function calls when there are many parameters
-  minim.setMaxFunctionCalls(5000*pdf->getVariables()->getSize());
-  
-  int status = 0;
-  
-  if ( _useSIMPLEX ) {
-    cout << endl << "Starting fit with SIMPLEX..." << endl;
-    status += minim.simplex();
-  }
-
-  // Perform fit with MIGRAD
-  status += minim.minimize( _minAlgo );
-
-  if ( _useHESSE ) {
-    cout << endl << "Starting fit with HESSE..." << endl;
-    status += minim.hesse();
-    minim.save("hesse","")->Print();
-  }
-
-  if ( _useMINOS ) {
-    cout << endl << "Starting fit with MINOS..." << endl;
-    status += minim.minos( *mc->GetParametersOfInterest() );
-  }
-
-  if ( _outputFile != "" ) { 
-    cout << endl << "Saving results to " << _outputFile << endl;
-    // Create output file and save fit results
-    TFile *fout = new TFile( _outputFile, "RECREATE" );
-    fout->cd();
-
-    if(_saveFitResult&&(status!=-1)){
-      RooFitResult *result = minim.save("fitResult","Fit Results");
-      result->Write();//zirui
-    }
-    // Get important values to save
-    double nllVal = nll->getVal();
-    std::map<std::string, double> muMap;
-    std::map<std::string, double> muErrorUpMap;
-    std::map<std::string, double> muErrorDownMap;
-    for (RooLinkedListIter it = mc->GetParametersOfInterest()->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
-      muMap[POI->GetName()] = POI->getVal();
-      if (_saveErrors) {
-	  muErrorUpMap[POI->GetName()] = POI->getErrorHi();
-	  muErrorDownMap[POI->GetName()] = POI->getErrorLo();
-      }
-    }
-    
-    // Save values to TTree
-    TTree *nllTree = new TTree("nllscan", "nllscan");
-    nllTree->Branch( "status", &status);
-    nllTree->Branch( "nll", &nllVal);
-    for (RooLinkedListIter it = mc->GetParametersOfInterest()->iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
-      nllTree->Branch( POI->GetName(), &(muMap[POI->GetName()]) );
-      if (_saveErrors) {
-	  nllTree->Branch((std::string(POI->GetName()) + "__up").c_str(), &(muErrorUpMap[POI->GetName()]));
-	  nllTree->Branch((std::string(POI->GetName()) + "__down").c_str(), &(muErrorDownMap[POI->GetName()]));
-      }
-    }
-
-    nllTree->Fill();
-    nllTree->Write();
-    if (_saveWS) {
-      RooArgSet everything;
-      utils::collectEverything(mc, &everything);
-      w->saveSnapshot( _ssName, everything);
-      w->Write();
-    }
-    fout->Close();
-  }
-
-  return status;
+  return nll;
 }
 
-
+void fitTool::setStorageLevel(int level){
+  if(_minAlgo != "Minuit2"){
+    cout<<auxUtils::FAIL<<"\tWARNING: storage level can only be set for Minuit2"<<auxUtils::ENDC<<endl;
+    return;
+  }
+  ROOT::Math::IOptions *opt = &ROOT::Math::MinimizerOptions::Default(_minAlgo); 
+  opt->SetValue("StorageLevel", level); 
+  ROOT::Math::MinimizerOptions::SetDefaultExtraOptions(opt); 
+}

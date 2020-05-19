@@ -1,18 +1,15 @@
 #ifndef COMMONHEAD_H
 #define COMMONHEAD_H
 /// c++ headers
-#include <stdlib.h>
 #include <iostream>
 #include <string.h>
 #include <fstream>
-#include <stdlib.h>
 #include <stdio.h>
 #include <typeinfo>
 #include <vector>
 #include <utility>
 #include <cassert>
 #include <assert.h>
-#include <stdlib.h>
 #include <string>
 #include <sstream>
 #include <algorithm>
@@ -73,6 +70,9 @@
 #include <Math/Minimizer.h>
 #include <Math/Functor.h>
 #include <Math/Factory.h>
+#include <Math/CholeskyDecomp.h>
+#include <Math/IOptions.h>
+
 /// TMVA headers
 #include <TMVA/Tools.h>
 #include <TMVA/Factory.h>
