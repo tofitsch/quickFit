@@ -1,11 +1,11 @@
-#include "inc/CommonHead.h"
-#include "inc/RooFitHead.h" 
-#include "inc/RooStatsHead.h"
+#include "CommonHead.h"
+#include "RooFitHead.h" 
+#include "RooStatsHead.h"
 
 #include <boost/program_options.hpp>
 
-#include "inc/fitTool.h"
-#include "inc/auxUtils.h"
+#include "fitTool.h"
+#include "auxUtils.h"
 
 
 std::string _ssname = "ucmles";
@@ -19,6 +19,7 @@ std::string _snapshot = "";
 
 std::string _poiStr = "";
 std::string _fixNPStr = "";
+std::string _fixAttStr = "";
 
 std::string _externalConstraint = "";
 
@@ -26,21 +27,21 @@ bool _saveWS = false;
 bool _saveErrors = false;
 bool _checkWS = false;
 bool _useHESSE = false;
-bool _useMINOS = false;
+int _useMINOS = 0;
 bool _useSIMPLEX = false;
 bool _nllOffset = true;
 bool _fixStarCache = false;
 float _minTolerance = 0.001;
+float _errorLevel = -1;
 int _minStrategy = 1;
 int _optConst = 2;
 int _printLevel = 2;
 int _nCPU = 1;
 bool _saveFitResult = true;
-
-
-string OKGREEN = "\033[92m";
-string FAIL = "\033[91m";
-string ENDC = "\033[0m";
+bool _GKIntegrator = false;
+int _storageLevel = 1;
+bool _saveNP = false;
+bool _setSumW2 = false;
 
 int main( int argc, char** argv )
 {
@@ -65,15 +66,16 @@ int main( int argc, char** argv )
     // Model Options
     ( "poi,p",         po::value<std::string>(&_poiStr),     "Specify POIs to be used in fit" )
 
-    ( "fixNP,n",       po::value<std::string>(&_fixNPStr),   "Specify NPs to be used in fit" )
+    ( "fixNP,n",       po::value<std::string>(&_fixNPStr),   "Specify NPs to be fixed in fit" )
+    ( "fixAtt",       po::value<std::string>(&_fixAttStr),   "Specify attribute to be used to fix NPs" )
 
     // Fit Options
     ( "simplex",       po::value<bool>(&_useSIMPLEX)->default_value(_useSIMPLEX),
                          "Estimate central values with SIMPLEX" )
     ( "hesse",         po::value<bool>(&_useHESSE)->default_value(_useHESSE),
                          "Estimate errors with HESSE after fit" )
-    ( "minos",         po::value<bool>(&_useMINOS)->default_value(_useMINOS),
-                         "Get asymmetric errors with MINOS fit" )
+    ( "minos",         po::value<int>(&_useMINOS)->default_value(_useMINOS),
+                         "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs)" )
     ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
                          "Save fit result" )
     ( "nllOffset",     po::value<bool>(&_nllOffset)->default_value(_nllOffset),         
@@ -100,6 +102,16 @@ int main( int argc, char** argv )
                          "Perform sanity checks on workspace before fit." )
     ( "fixStarCache",  po::value<bool>(&_fixStarCache)->default_value(_fixStarCache),
                          "Fix cache in RooStarMomentMorph." )
+    ( "GKIntegrator",  po::value<bool>(&_GKIntegrator)->default_value(_GKIntegrator),
+                         "Use Gauss Kronrod Integrator." )
+    ( "storageLevel",  po::value<int>(&_storageLevel)->default_value(_storageLevel),
+      "Set storage level." )
+    ( "saveNP",  po::value<bool>(&_saveNP)->default_value(_saveNP),
+                         "Save nuisance parameter values in fit result." )
+    ( "setSumW2",  po::value<bool>(&_setSumW2)->default_value(_setSumW2),
+                         "Set SumW2 error" )
+    ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
+                         "Set error level." )
     ;
 
   po::variables_map vm;
@@ -161,15 +173,7 @@ int main( int argc, char** argv )
     return 0;
   }
 
-  if (_snapshot != "") {
-    vector<std::string> snapshots=auxUtils::Tokenize(_snapshot, ",");
-    for (auto snapshot : snapshots){
-      if (not ws->loadSnapshot( (TString) snapshot )) {
-	std::cout << "Error: Unable to load snapshot " << snapshot << " from workspace." << endl;
-	return 0;
-      }
-    }
-  }
+  utils::loadSnapshot(ws, _snapshot);
   
   // save a snapshot of everything as is
   RooArgSet everything;
@@ -177,9 +181,9 @@ int main( int argc, char** argv )
   ws->saveSnapshot( "original", everything);
 
   // Prepare model as expected
-  utils::setAllConstant( mc->GetGlobalObservables(), true );
-  utils::setAllConstant( mc->GetNuisanceParameters(), false );
-  utils::setAllConstant( mc->GetParametersOfInterest(), true );
+  RooStats::SetAllConstant( *mc->GetGlobalObservables(), true );
+  RooStats::SetAllConstant( *mc->GetNuisanceParameters(), false );
+  RooStats::SetAllConstant( *mc->GetParametersOfInterest(), true );
 
   // Fix nuisance narameters
   if ( vm.count("fixNP") ) {
@@ -188,6 +192,15 @@ int main( int argc, char** argv )
     for( unsigned int inp(0); inp < fixNPStrs.size(); inp++ ) {
       RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName( (TString) fixNPStrs[inp]);
       for (RooLinkedListIter it = fixNPs->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
+	cout << "   Fixing nuisance parameter " << NP->GetName() << " to value " << NP->getVal() <<endl;
+        NP->setConstant( kTRUE );
+      }
+    }
+  }
+  if ( vm.count("fixAtt") ) {
+    cout << endl << "Fixing nuisance parameters with attribute : " << _fixAttStr << endl;
+    for (RooLinkedListIter it = mc->GetNuisanceParameters()->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
+      if(NP->getAttribute(_fixAttStr.c_str())){
 	cout << "   Fixing nuisance parameter " << NP->GetName() << " to value " << NP->getVal() <<endl;
         NP->setConstant( kTRUE );
       }
@@ -203,60 +216,15 @@ int main( int argc, char** argv )
     std::vector<std::string> externalConstrStrs = auxUtils::Tokenize( _externalConstraint, "," );
     for ( auto externalConstrName : externalConstrStrs )
       if ( ws->pdf(externalConstrName.c_str()) ) externalConstrSet.add(*ws->pdf(externalConstrName.c_str()));
-      else cout << FAIL << "External constraint " << externalConstrName << " not in workspace. Skipping." << ENDC <<endl;
+      else cout << auxUtils::FAIL << "External constraint " << externalConstrName << " not in workspace. Skipping." << auxUtils::ENDC <<endl;
   }
-  
-  // Prepare parameters of interest
+
   RooArgSet fitPOIs;
-  if ( vm.count("poi") ) {
-    cout << endl << "Preparing parameters of interest :" << endl;
-    std::vector<std::string> poiStrs = auxUtils::Tokenize( _poiStr, "," );
-    for( unsigned int ipoi(0); ipoi < poiStrs.size(); ipoi++ ) {
-      std::vector<std::string> poiTerms = auxUtils::Tokenize( poiStrs[ipoi], "=" );
-      TString poiName = (TString) poiTerms[0];
+  // Prepare parameters of interest
+  utils::setupPOI(mc, _poiStr, &fitPOIs);
 
-      // check if variable is in workspace
-      if (not ws->var(poiName))  {
-        cout << FAIL << "Variable " << poiName << " not in workspace. Skipping." << ENDC << endl;
-        continue;
-      }
-
-      // set variable for fit
-      fitPOIs.add( *(ws->var(poiName)) );
-      if (poiTerms.size() > 1) {
-        std::vector<std::string> poiVals = auxUtils::Tokenize( poiTerms[1], "_" );
-        if (poiVals.size() == 3) {
-          ws->var(poiName)->setRange( std::stof(poiVals[1]), std::stof(poiVals[2]) );
-          ws->var(poiName)->setVal( std::stof(poiVals[0]) );
-          ws->var(poiName)->setConstant( kFALSE );
-        } else {
-          if ( std::stof(poiVals[0]) > ws->var(poiName)->getMax() ) {
-            ws->var(poiName)->setRange( ws->var(poiName)->getMin(), 2*std::stof(poiVals[0]) );
-          }
-          if ( std::stof(poiVals[0]) < ws->var(poiName)->getMin() ) {
-            ws->var(poiName)->setRange( -2*abs(std::stof(poiVals[0])), ws->var(poiName)->getMax() );
-          }
-          ws->var(poiName)->setVal( std::stof(poiVals[0]) );
-          ws->var(poiName)->setConstant( kTRUE );
-        }
-        cout << "   ";
-        ws->var(poiName)->Print();
-      } else {
-        ws->var(poiName)->setConstant( kFALSE );
-        cout << "   ";
-        ws->var(poiName)->Print();
-      }
-      mc->GetParametersOfInterest()->Print("v");
-    }
-
-  } else {
-    RooRealVar *firstPOI = (RooRealVar*)mc->GetParametersOfInterest()->first();
-    cout << endl << "No POIs specified. Will only float the first POI " << firstPOI->GetName() << endl;
-    firstPOI->setConstant(kFALSE);
-    cout << "   ";
-    firstPOI->Print();
-    fitPOIs.add( *firstPOI );
-  }
+  std::cout<<std::endl<<"Summary of POI setup in the likelihood model"<<std::endl;
+  fitPOIs.Print("v");
 
   // Set fit options
   fitTool *fitter = new fitTool();
@@ -273,9 +241,16 @@ int main( int argc, char** argv )
   fitter->setOutputFile( (TString) _outputFile );
   fitter->setSnapshotName( (TString) _ssname );
   fitter->saveWorkspace( _saveWS );
+  fitter->saveErrors( _saveErrors );
   fitter->setFixStarCache( _fixStarCache );
   fitter->setExternalConstraint( &externalConstrSet );
+  fitter->setParamList( &fitPOIs );
+  fitter->setGKIntegrator( _GKIntegrator );
+  fitter->setSaveNP( _saveNP );
   fitter->saveFitResult( _saveFitResult);
+  fitter->setStorageLevel( _storageLevel );
+  fitter->setErrorLevel( _errorLevel );
+  fitter->setSumW2( _setSumW2 );
   // Sanity checks on model 
   if (_checkWS) {
     cout << "Performing sanity checks on model..." << endl;
@@ -310,10 +285,10 @@ int main( int argc, char** argv )
 
 
   if (status) {
-    cout << FAIL << endl;
+    cout << auxUtils::FAIL << endl;
     cout << "   *****************************************" << endl;
     cout << "          WARNING: Fit status failed.       " << endl;
-    cout << "   *****************************************" << ENDC << endl;
+    cout << "   *****************************************" << auxUtils::ENDC << endl;
   }
 
   cout << endl;
