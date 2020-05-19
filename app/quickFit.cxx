@@ -207,6 +207,9 @@ int main( int argc, char** argv )
     }
   }
 
+
+
+
   // Set external PDF (should be save in the same workspace)
   RooArgSet externalConstrSet;
   if ( vm.count("externalConstraint") ) {
@@ -266,12 +269,20 @@ int main( int argc, char** argv )
 
   string STATMSG = (status) ? "\033[91m STATUS FAILED \033[0m" : "\033[92m STATUS OK \033[0m" ;
 
+
+
   // Print summary 
   cout << endl << "  Fit Summary of POIs (" << STATMSG << ")" << endl;
   cout << "------------------------------------------------" << endl;
+
+
+
   for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
     POI->Print();
   }
+
+
+
 
   if (status) {
     cout << auxUtils::FAIL << endl;
