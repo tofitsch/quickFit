@@ -39,7 +39,7 @@ int _printLevel = 2;
 int _nCPU = 1;
 bool _saveFitResult = true;
 bool _GKIntegrator = false;
-int _storageLevel = 1;
+int _storageLevel = 0;
 bool _saveNP = false;
 bool _setSumW2 = false;
 

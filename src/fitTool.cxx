@@ -28,6 +28,7 @@ fitTool::fitTool() {
   _GKIntegrator = false;
   _saveNP = false;
   _errorLevel = -1;
+  _doSumW2 = false;
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
