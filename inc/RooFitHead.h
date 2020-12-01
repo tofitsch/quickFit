@@ -53,9 +53,8 @@
 #include "FlexibleInterpVarExt.h"
 #include "FlexibleInterpVarMkII.h"
 #include "HggMG5aMCNLOLineShapePdf.h"
-#include "RooDYHistShape.h"
-#include "RooEmpXHistShape.h"
 #include "HggBernstein.h"
+
 #include "RooFitExtensions/RooTwoSidedCBShape.h"
 #include "RooFitExtensions/RooStarMomentMorph.h"
 #include "RooFitExtensions/RooParamKeysPdf.h"
@@ -74,5 +73,6 @@
 #include "RooFitExtensions/ABWxGWithGamma.h"
 #include "RooFitExtensions/ABWxG_VBF.h"
 #include "RooFitExtensions/ABWxG.h"
+#include "RooFitExtensions/RooEmpXHistShape.h"
 
 #endif
