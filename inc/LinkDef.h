@@ -19,8 +19,6 @@
 #pragma link C++ class FlexibleInterpVarExt+;
 #pragma link C++ class FlexibleInterpVarMkII+;
 #pragma link C++ class HggMG5aMCNLOLineShapePdf+;
-#pragma link C++ class RooDYHistShape+;
-#pragma link C++ class RooEmpXHistShape+;
 #pragma link C++ class HggBernstein+;
 
 #pragma link C++ class std::list<RooAbsData*>::iterator;
