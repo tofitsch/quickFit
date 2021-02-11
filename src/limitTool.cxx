@@ -984,7 +984,7 @@ RooDataSet* makeAsimovData2(RooNLLVar* conditioningNLL, double mu_true, double m
   RooRealVar* weightVar = NULL;
   if (!(weightVar = w->var(weightName)))
   {
-    w->import(*(new RooRealVar(weightName, weightName, 1,0,10000000)));
+    w->import(*(new RooRealVar(weightName, weightName, 1)));
     weightVar = w->var(weightName);
   }
   obsAndWeight.add(*w->var(weightName));

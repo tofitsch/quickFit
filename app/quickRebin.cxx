@@ -118,7 +118,7 @@ int main( int argc, char** argv )
   for ( int i= 0; i < numChannels; i++ ) {
     m_cat->setBin(i);
     RooAbsPdf* pdfi = m_pdf->getPdf(m_cat->getLabel());
-    RooDataSet* datai = ( RooDataSet* )( m_dataList->At( i ) );
+    RooDataSet* datai = ( RooDataSet* )( m_dataList->FindObject(m_cat->getLabel()) );
     RooArgList obs (*pdfi->getObservables(*datai));
     RooRealVar* obsVar = (RooRealVar*)obs.at(0);
     int numBins=obsVar->getBins();
