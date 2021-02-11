@@ -1350,7 +1350,7 @@ RooDataSet* limitTool::makeAsimovData(bool doConditional, RooNLLVar* conditionin
   RooRealVar* weightVar = NULL;
   if (!(weightVar = w->var(weightName)))
   {
-    w->import(*(new RooRealVar(weightName, weightName, 1,0,10000000)));
+    w->import(*(new RooRealVar(weightName, weightName, 1)));
     weightVar = w->var(weightName);
   }
   //cout << "weightVar: " << weightVar << endl;

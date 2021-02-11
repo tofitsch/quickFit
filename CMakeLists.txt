@@ -76,7 +76,7 @@ foreach (_exePath ${exePaths})
 	get_filename_component(_exeName ${_exePath} NAME_WE)
 	get_filename_component(_exeFile ${_exePath} NAME)
 	add_executable( ${_exeName} app/${_exeFile} )
-	target_link_libraries( ${_exeName} quick ${Boost_LIBRARIES} )
+	target_link_libraries( ${_exeName} quick Boost::program_options )
 	list(APPEND quickApp ${_exeName})
 endforeach()
 

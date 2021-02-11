@@ -28,6 +28,7 @@ fitTool::fitTool() {
   _GKIntegrator = false;
   _saveNP = false;
   _errorLevel = -1;
+  _doSumW2 = false;
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
@@ -131,8 +132,8 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
   if ( _outputFile != "" ) { 
     cout << endl << "Saving results to " << _outputFile << endl;
     // Create output file and save fit results
-    TFile *tout = new TFile( _outputFile, "RECREATE" );
-    tout->cd();
+    TFile *fout = new TFile( _outputFile, "RECREATE" );
+    fout->cd();
 
     if(_saveFitResult&&(_status!=-1)){
       _result.get()->Write();//zirui
@@ -176,7 +177,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data){
       mc->GetWS()->saveSnapshot( _ssName, everything);
       mc->GetWS()->Write();
     }
-    tout->Close();
+    fout->Close();
   }
   return _status;
 }

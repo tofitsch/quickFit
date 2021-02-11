@@ -1,8 +1,9 @@
 #!/bin/bash
 
 # Setup software
-source /cvmfs/sft.cern.ch/lcg/releases/LCG_97_ATLAS_1/CMake/3.14.3/x86_64-centos7-gcc8-opt/CMake-env.sh
+source /cvmfs/sft.cern.ch/lcg/releases/LCG_96b/CMake/3.14.3/x86_64-centos7-gcc8-opt/CMake-env.sh
 source /cvmfs/sft.cern.ch/lcg/releases/LCG_97_ATLAS_1/ROOT/v6.20.02/x86_64-centos7-gcc8-opt/ROOT-env.sh
+source /cvmfs/sft.cern.ch/lcg/releases/LCG_96b/Boost/1.70.0/x86_64-centos7-gcc8-opt/Boost-env.sh
 
 # More memory
 ulimit -S -s unlimited

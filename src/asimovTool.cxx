@@ -114,7 +114,7 @@ void asimovTool::generateAsimov(ModelConfig *mc, TString dataName){
 	}
       }
       // Matching global observable to nuisance parameter values
-      else if(action==MATCHGLOB){
+      else if(action==MATCHGLOB && mc->GetGlobalObservables()->getSize()>0){
 	matchGlob(mc);
       }
       else if(action==RESETNUIS){
