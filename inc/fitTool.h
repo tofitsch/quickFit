@@ -10,7 +10,7 @@ using namespace std;
 using namespace RooFit;
 using namespace RooStats;
 
-class fitTool : public TObject{
+class fitTool{
 private:
   TString _minAlgo, _outputFile, _ssName;
   float _minTolerance, _errorLevel;
@@ -50,7 +50,6 @@ public:
   void setBinnedLHAttr(ModelConfig *mc);
   RooAbsReal *createNLL(ModelConfig *mc, RooAbsData *data);
   void setStorageLevel(int level);
-  ClassDef(fitTool, 1);
 };
 
 #endif

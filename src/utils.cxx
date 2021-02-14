@@ -1,8 +1,6 @@
 #include "utils.h"
 #include "RooFitExtensions/RooStarMomentMorph.h"
 
-ClassImp(utils)
-
 void utils::collectEverything( ModelConfig *mc, RooArgSet *set ) {
   if(mc->GetNuisanceParameters()) set->add(*mc->GetNuisanceParameters());
   else{

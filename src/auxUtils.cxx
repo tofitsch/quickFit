@@ -1,7 +1,5 @@
 #include "auxUtils.h"
 
-ClassImp(auxUtils)
-
 string auxUtils::OKGREEN = "\033[92m";
 string auxUtils::FAIL = "\033[91m";
 string auxUtils::ENDC = "\033[0m";

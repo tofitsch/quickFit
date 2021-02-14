@@ -1,7 +1,5 @@
 #include "asimovTool.h"
 
-ClassImp(asimovTool)
-
 TString asimovTool::RAW="raw";
 TString asimovTool::FIT="fit";
 TString asimovTool::RESET="reset";

@@ -2,8 +2,6 @@
 
 #include "RooMinimizerExt.h"
 
-ClassImp(fitTool)
-
 fitTool::fitTool() {
   // Default values for the minimizer
   _minAlgo = "Minuit2";

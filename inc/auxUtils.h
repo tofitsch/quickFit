@@ -9,7 +9,7 @@ using namespace std;
 using namespace RooFit;
 using namespace RooStats;
 
-class auxUtils : public TObject {
+class auxUtils {
 public:
   static std::vector<std::string> Tokenize(const std::string& str, const std::string& delimiters);
   static vector<TString> splitString(const TString& theOpt, const char separator );
@@ -22,8 +22,6 @@ public:
   static string OKGREEN;
   static string FAIL;
   static string ENDC;
-  
-  ClassDef(auxUtils, 0);
 };
 
 #endif

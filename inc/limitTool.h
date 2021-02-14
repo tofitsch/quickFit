@@ -129,7 +129,7 @@ using namespace std;
 using namespace RooFit;
 using namespace RooStats;
 
-class limitTool : public TObject{
+class limitTool{
  private:
   //band configuration
   bool betterBands           ; // (recommendation = 1) improve bands by using a more appropriate asimov dataset for those points
@@ -202,8 +202,6 @@ class limitTool : public TObject{
   void unfoldConstraints(RooArgSet& initial, RooArgSet& final, RooArgSet& obs, RooArgSet& nuis, int& counter);
   RooDataSet* makeAsimovData(bool doConditional, RooNLLVar* conditioning_nll, double mu_val, string* mu_str = NULL, string* mu_prof_str = NULL, double mu_val_profile = -999, bool doFit = true);
   void setBetterBands(bool flag){betterBands=flag;}
-
-  ClassDef(limitTool,1);
 };
 
 #endif
