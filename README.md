@@ -144,3 +144,19 @@ quickRebin -f output.root -d toyData -o output_binned.root -r 500
 
 The tool will inject a binned dataset "toyDatabinned" (the binned data name is the input data name + "binned") into the workspace and save it in output file "output_binned.root". The number of bins used is 500 as indicated by "-r".
 For categories contains unbinned data but with number of entries less than 500, the dataset will remain unbinned (as introducing binning does not improve fitting speed).
+
+## A note on setup script
+The `setup_lxplus.sh` provided in the repository and discussed above is **an example**. It will be maintained up-to-date on a best effort basis, but users are recommended to prepare their own setup script following this example (when using an environment different than `lxplus` this is actually mandatory). 
+
+A different ROOT version can be used as long as it is above 6.18 (please report an issue in case a newer version leads to problems). Cmake and boost versions can also be adjusted.
+Essentially you only need to modify the following lines in the script
+```
+source /cvmfs/sft.cern.ch/lcg/releases/LCG_96b/CMake/3.14.3/x86_64-centos7-gcc8-opt/CMake-env.sh
+source /cvmfs/sft.cern.ch/lcg/releases/LCG_97_ATLAS_1/ROOT/v6.20.02/x86_64-centos7-gcc8-opt/ROOT-env.sh
+source /cvmfs/sft.cern.ch/lcg/releases/LCG_96b/Boost/1.70.0/x86_64-centos7-gcc8-opt/Boost-env.sh
+```
+If ROOT, cmake, and boost are already automatically set up, the corresponding lines can be simply removed.
+
+The rest of the script is taking care of the following
+* Attach `lib` folder to ${LD_LIBRARY_PATH} (IMPORTANT if you are using any custom class not in vanila ROOT -- otherwise when you open the workspace it will crash)
+* Attach `bin` folder to ${PATH} (allow you to use executables everywhere)
