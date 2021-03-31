@@ -82,19 +82,19 @@ int main( int argc, char** argv )
   TFile *tf = TFile::Open( (TString) _inputFile );
   if (not tf->IsOpen()) {
     std::cout << "Error: TFile \'" << _inputFile << "\' was not found." << endl;
-    return 0;
+    return 1;
   }
 
   RooWorkspace *ws = (RooWorkspace*)tf->Get( (TString) _wsName );
   if (ws == nullptr) {
     std::cout << "Error: Workspace \'" << _wsName << "\' does not exist in the TFile." << endl;
-    return 0;
+    return 1;
   }
   
   RooStats::ModelConfig *mc = (RooStats::ModelConfig*)ws->obj( (TString) _mcName );
   if (mc == nullptr) {
     std::cout << "Error: ModelConfig \'" << _mcName << "\' does not exist in workspace." << endl;
-    return 0;
+    return 1;
   }
   
   utils::loadSnapshot(ws, _snapshot);
@@ -140,5 +140,5 @@ int main( int argc, char** argv )
   
   cout << endl << "  Workspace with toy dataset (" << _dataName << ") saved in output file "
        << _outputFile << endl;
-  return 1;
+  return 0;
 }
