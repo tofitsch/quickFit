@@ -173,18 +173,19 @@ int main( int argc, char** argv )
     return 1;
   }
 
-  utils::loadSnapshot(ws, _snapshot);
-  
   // save a snapshot of everything as is
   RooArgSet everything;
   utils::collectEverything(mc, &everything);
   ws->saveSnapshot( "original", everything);
 
   // Prepare model as expected
-  RooStats::SetAllConstant( *mc->GetGlobalObservables(), true );
-  RooStats::SetAllConstant( *mc->GetNuisanceParameters(), false );
-  RooStats::SetAllConstant( *mc->GetParametersOfInterest(), true );
+  RooStats::SetAllConstant( *mc->GetGlobalObservables(), true ); // Fix all global observables
+  RooStats::SetAllConstant( *mc->GetNuisanceParameters(), false ); // Float all nuisance parameters
+  RooStats::SetAllConstant( *mc->GetParametersOfInterest(), true ); // Fix all the POIs
 
+  utils::loadSnapshot(ws, _snapshot); // Load snapshot (which may overwrite the fix/float status of NP/GO/POI above, so be careful and make sure you understand the content of the snapshot)
+
+  
   // Fix nuisance narameters
   if ( vm.count("fixNP") ) {
     cout << endl << "Fixing nuisance parameters : " << endl;
