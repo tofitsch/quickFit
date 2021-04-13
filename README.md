@@ -1,5 +1,5 @@
 # quickFit
-Tool for quickly fitting a data in a RooWorkspace
+Tool for quickly fitting a data in a RooWorkspace. Please subscribe to quickFit-user@cern.ch for updates or asking questions.
 
 ## Installation
 To begin with, run
