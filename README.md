@@ -22,9 +22,14 @@ If it is already installed but cmake cannot find the package, please make sure t
 export RooFitExtensions_DIR=<your path>
 ```
 
-Now we can proceed to installation. The quickFit package has moved to cmake:
+Now we can proceed to installation. The quickFit package has moved to cmake: **PLEASE NOTE NOW YOU NEED TO RUN MAKE INSTALL**
 ```
-mkdir build && cd build && cmake .. && make && cd ..
+mkdir build 
+cd build
+cmake ..
+make
+make install
+cd ..
 ```
 
 On clusters like lxplus where the user does not have the privilege to install software this is generally sufficient. Later every time before using quickFit, one only needs to run the following
