@@ -50,9 +50,7 @@
 #include <RooBinning.h>
 
 /* Standard ATLAS custom classes */
-#include "FlexibleInterpVarExt.h"
 #include "FlexibleInterpVarMkII.h"
 #include "HggMG5aMCNLOLineShapePdf.h"
-#include "HggBernstein.h"
 
 #endif
