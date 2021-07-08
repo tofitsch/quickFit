@@ -27,6 +27,7 @@ fitTool::fitTool() {
   _saveNP = false;
   _errorLevel = -1;
   _doSumW2 = false;
+  _useBatch = false;
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
@@ -308,7 +309,7 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data){
   std::cout << "   Building NLL..." << std::endl;
   //RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU,3), 
   if (_fixStarCache) utils::fixRooStarCache( mc->GetWS() );
-  RooAbsReal* nll=pdf->createNLL(*data, NumCPU(_nCPU),
+  RooAbsReal* nll=pdf->createNLL(*data, NumCPU(_nCPU), BatchMode(_useBatch),
 				 Constrain(*mc->GetNuisanceParameters()),
 				 GlobalObservables(*mc->GetGlobalObservables()),
 				 ConditionalObservables(*mc->GetConditionalObservables()),
