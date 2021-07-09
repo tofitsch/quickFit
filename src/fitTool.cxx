@@ -309,11 +309,19 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data){
   std::cout << "   Building NLL..." << std::endl;
   //RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU,3), 
   if (_fixStarCache) utils::fixRooStarCache( mc->GetWS() );
+  #if ROOT_VERSION_CODE > ROOT_VERSION(6,24,3)
   RooAbsReal* nll=pdf->createNLL(*data, NumCPU(_nCPU), BatchMode(_useBatch),
 				 Constrain(*mc->GetNuisanceParameters()),
 				 GlobalObservables(*mc->GetGlobalObservables()),
 				 ConditionalObservables(*mc->GetConditionalObservables()),
 				 ExternalConstraints(*_externalConstraint));
+  #else
+  RooAbsReal* nll=pdf->createNLL(*data, NumCPU(_nCPU),
+                                 Constrain(*mc->GetNuisanceParameters()),
+                                 GlobalObservables(*mc->GetGlobalObservables()),
+                                 ConditionalObservables(*mc->GetConditionalObservables()),
+                                 ExternalConstraints(*_externalConstraint));
+  #endif
   if (_fixStarCache) utils::fixRooStarCache( mc->GetWS() ); // needs to be done twice.
   nll->enableOffsetting( _nllOffset );
 
