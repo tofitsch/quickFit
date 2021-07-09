@@ -28,6 +28,7 @@ fitTool::fitTool() {
   _errorLevel = -1;
   _doSumW2 = false;
   _useBatch = false;
+  _samplingRelTol = -1.;
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail) {
@@ -310,7 +311,7 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data){
   //RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU,3), 
   if (_fixStarCache) utils::fixRooStarCache( mc->GetWS() );
   #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
-  RooAbsReal* nll=pdf->createNLL(*data, NumCPU(_nCPU), BatchMode(_useBatch),
+  RooAbsReal* nll=pdf->createNLL(*data, NumCPU(_nCPU), BatchMode(_useBatch), IntegrateBins(_samplingRelTol),
 				 Constrain(*mc->GetNuisanceParameters()),
 				 GlobalObservables(*mc->GetGlobalObservables()),
 				 ConditionalObservables(*mc->GetConditionalObservables()),

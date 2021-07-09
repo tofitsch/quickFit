@@ -13,7 +13,7 @@ using namespace RooStats;
 class fitTool{
 private:
   TString _minAlgo, _outputFile, _ssName;
-  float _minTolerance, _errorLevel;
+  float _minTolerance, _errorLevel, _samplingRelTol;;
   bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult, _GKIntegrator, _saveNP, _doSumW2, _useBatch;
   int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS; 
   RooArgSet *_externalConstraint, *_paramList;
@@ -44,6 +44,7 @@ public:
   void setSaveNP( bool flag ) { _saveNP = flag; };
   void setSumW2( bool flag ) { _doSumW2 = flag; };
   void setBatchMode( bool flag ) {_useBatch = flag; }; 
+  void setSamplingRelTol( float val ) { _samplingRelTol = val; };  
   bool checkModel(const RooStats::ModelConfig &model, bool throwOnFail=false) ;
   int profileToData(ModelConfig *mc, RooAbsData *data);
   void minimize(RooAbsReal* nll, ModelConfig *mc);
