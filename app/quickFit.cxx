@@ -113,7 +113,7 @@ int main( int argc, char** argv )
                          "Set SumW2 error" )
     ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
                          "Set error level." )
-    #if ROOT_VERSION_CODE > ROOT_VERSION(6,24,3)
+    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
     ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
                          "If using vectorize computation on CPU." )
     #endif
@@ -257,7 +257,7 @@ int main( int argc, char** argv )
   fitter->setStorageLevel( _storageLevel );
   fitter->setErrorLevel( _errorLevel );
   fitter->setSumW2( _setSumW2 );
-  #if ROOT_VERSION_CODE > ROOT_VERSION(6,24,3)
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
   fitter->setBatchMode( _useBatch );
   #endif
   // Sanity checks on model 
