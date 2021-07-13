@@ -22,6 +22,7 @@ int _minStrategy = 1;
 int _optConst = 2;
 int _printLevel = 2;
 int _nCPU = 1;
+bool _useBatch = false;
 
 string OKGREEN = "\033[92m";
 string FAIL = "\033[91m";
@@ -59,6 +60,10 @@ int main( int argc, char** argv )
                          "Perform sanity checks on workspace before fit." )
     ( "fixStarCache",  po::value<bool>(&_fixStarCache)->default_value(_fixStarCache),
                          "Fix cache in RooStarMomentMorph." )
+    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+    ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
+                         "If using vectorize computation on CPU." )
+    #endif
     ;
 
   po::variables_map vm;
@@ -160,6 +165,9 @@ int main( int argc, char** argv )
   fitter->setPrintLevel( _printLevel );
   fitter->setNCPU( _nCPU );
   fitter->setFixStarCache( _fixStarCache );
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+  fitter->setBatchMode( _useBatch );
+  #endif
   
   // Sanity checks on model 
   if (_checkWS) {
