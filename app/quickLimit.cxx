@@ -39,6 +39,8 @@ double _initial_guess = 1;
 bool _saveFitResult = false;
 bool _betterBands = true;
 bool _GKIntegrator = false;
+bool _useBatch = false;
+float _samplingRelTol = -1.;
 
 int main( int argc, char** argv )
 {
@@ -104,6 +106,12 @@ int main( int argc, char** argv )
       "Calculate corrected limit band" )
     ( "GKIntegrator",  po::value<bool>(&_GKIntegrator)->default_value(_GKIntegrator),
       "Use Gauss Kronrod Integrator." )
+    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+    ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
+                         "If using vectorize computation on CPU." )
+    ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
+                         "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
+    #endif
     ;
 
   po::variables_map vm;
@@ -219,6 +227,10 @@ int main( int argc, char** argv )
   fitter->saveFitResult( _saveFitResult);
   fitter->setGKIntegrator( _GKIntegrator );
   fitter->setBinnedLHAttr(mc);
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+  fitter->setBatchMode( _useBatch );
+  fitter->setSamplingRelTol( _samplingRelTol );
+  #endif
   
   // Set fit options
   limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, _initial_guess);

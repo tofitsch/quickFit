@@ -42,6 +42,8 @@ bool _GKIntegrator = false;
 int _storageLevel = 0;
 bool _saveNP = false;
 bool _setSumW2 = false;
+bool _useBatch = false;
+float _samplingRelTol = -1.;
 
 int main( int argc, char** argv )
 {
@@ -112,6 +114,12 @@ int main( int argc, char** argv )
                          "Set SumW2 error" )
     ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
                          "Set error level." )
+    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+    ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
+                         "If using vectorize computation on CPU." )
+    ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
+                         "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
+    #endif
     ;
 
   po::variables_map vm;
@@ -252,6 +260,10 @@ int main( int argc, char** argv )
   fitter->setStorageLevel( _storageLevel );
   fitter->setErrorLevel( _errorLevel );
   fitter->setSumW2( _setSumW2 );
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+  fitter->setBatchMode( _useBatch );
+  fitter->setSamplingRelTol( _samplingRelTol );
+  #endif
   // Sanity checks on model 
   if (_checkWS) {
     cout << "Performing sanity checks on model..." << endl;
