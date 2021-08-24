@@ -31,7 +31,7 @@ find_package( Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
 
 # require RooFitExtensions
-list(APPEND CMAKE_PREFIX_PATH $ENV{RooFitExtensions_DIR})
+list(APPEND CMAKE_PREFIX_PATH $ENV{PWD}/cmake)
 find_package(RooFitExtensions REQUIRED CONFIG)
 include_directories(${RooFitExtensions_INCLUDE_DIRS})
 link_directories(${RooFitExtensions_LIBRARY_DIRS})
