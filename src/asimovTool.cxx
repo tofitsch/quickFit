@@ -141,8 +141,8 @@ void asimovTool::generateAsimov(ModelConfig *mc, TString dataName){
 	  _Snapshots.push_back(_SnapshotsPOI[iAsimov]);
 	}
       }
-      else if(find(_Snapshots.begin(), _Snapshots.end(), action)!=_Snapshots.end()) w->loadSnapshot(action);
-      else cerr<<"\tERROR: Unknown action: "<<action<<endl;
+      // If it cannot be recognized, always assume it is loading snapshot
+      else w->loadSnapshot(action);
     }
   }
 }
