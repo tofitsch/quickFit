@@ -202,8 +202,8 @@ double ResponseFunction::PolyInterpValue(int i, double x) const
 
       // location of the 6 coefficient for the j-th variable
       double *coeff = &_polCoeff[j * 6];
-      double highVar = _nominal.at(j) + ((RooAbsReal *)(_highList.at(j)))->getVal();
-      double lowVar = _nominal.at(j) + ((RooAbsReal *)(_lowList.at(j)))->getVal();
+      double highVar = _nominal.at(j) + fabs((dynamic_cast<RooAbsReal *>(_highList.at(i)))->getVal());
+      double lowVar = _nominal.at(j) - fabs((dynamic_cast<RooAbsReal *>(_lowList.at(i)))->getVal());
 
       // GHL: Swagato's suggestions
       double pow_up = std::pow(highVar / _nominal.at(j), x0);
@@ -270,11 +270,10 @@ Double_t ResponseFunction::evaluate() const
 
     Int_t icode = _interpCode[i];
 
-    double x = param->getVal();
-    double highVar = (dynamic_cast<RooAbsReal *>(_highList.at(i)))->getVal();
-    double lowVar = (dynamic_cast<RooAbsReal *>(_lowList.at(i)))->getVal();
+    double highVar = fabs((dynamic_cast<RooAbsReal *>(_highList.at(i)))->getVal());
+    double lowVar = -fabs((dynamic_cast<RooAbsReal *>(_lowList.at(i)))->getVal());
     double nominal = _nominal.at(i);
-    int sign = (highVar > 0) ? +1 : -1;
+    double x = ((dynamic_cast<RooAbsReal *>(_highList.at(i)))->getVal() > 0) ? +param->getVal() : -param->getVal();
 
     switch (icode)
     {
@@ -288,7 +287,7 @@ Double_t ResponseFunction::evaluate() const
     case 1:
     {
       // pice-wise log: only consider upper uncertainty as it should always be symmetric in XML workspace builder
-      total *= logn(nominal, fabs(highVar), sign * x);
+      total *= logn(nominal, highVar, x);
       break;
     }
     case 4:
@@ -303,13 +302,13 @@ Double_t ResponseFunction::evaluate() const
         assert(0);
       }
 
-      if (sign * x >= boundary)
+      if (x >= boundary)
       {
-        total *= logn(nominal, fabs(highVar), sign * x);
+        total *= logn(nominal, highVar, x);
       }
-      else if (sign * x <= -boundary)
+      else if (x <= -boundary)
       {
-        total *= logn(nominal, -fabs(lowVar), -sign * x);
+        total *= logn(nominal, lowVar, -x);
       }
       else if (x != 0)
       {
