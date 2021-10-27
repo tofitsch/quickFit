@@ -18,8 +18,6 @@
 #include <vector>
 #include <ostream>
 
-using namespace std;
-
 class RooRealVar;
 class RooArgList;
 
@@ -29,7 +27,7 @@ public:
   ResponseFunction();
   ResponseFunction(const char *name, const char *title,
                    const RooArgList &_paramList,
-                   vector<double> nominal, const RooArgList &lowList, const RooArgList &highList, std::vector<int> code);
+                   std::vector<double> nominal, const RooArgList &lowList, const RooArgList &highList, std::vector<int> code);
 
   ResponseFunction(const ResponseFunction &, const char *);
 
@@ -40,11 +38,12 @@ public:
   virtual TObject *clone(const char *newname) const { return new ResponseFunction(*this, newname); }
   virtual ~ResponseFunction();
 
-  virtual void printMultiline(ostream &os, Int_t contents, Bool_t verbose = kFALSE, TString indent = "") const;
-  virtual void printResponseFunctions(ostream &os) const;
+  virtual void printMultiline(std::ostream &os, Int_t contents, Bool_t verbose = kFALSE, TString indent = "") const;
+  virtual void printResponseFunctions(std::ostream &os) const;
 
 private:
   double PolyInterpValue(int i, double x) const;
+  inline double logn(double nominal, double delta, double theta) const { return pow(1 + delta / nominal, theta); };
 
 protected:
   std::vector<double> _nominal;

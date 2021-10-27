@@ -35,8 +35,6 @@ END_HTML
 
 #include "ResponseFunction.h"
 
-using namespace std;
-
 ClassImp(ResponseFunction)
 
 //_____________________________________________________________________________
@@ -68,14 +66,14 @@ ResponseFunction::ResponseFunction(const char *name, const char *title,
 
   _paramIter = _paramList.createIterator();
 
-  unique_ptr<TIterator> paramIter(paramList.createIterator());
+  std::unique_ptr<TIterator> paramIter(paramList.createIterator());
   RooAbsArg *param;
   while ((param = (RooAbsArg *)paramIter->Next()))
   {
     if (!dynamic_cast<RooAbsReal *>(param))
     {
       coutE(InputArguments) << "ResponseFunction::ctor(" << GetName() << ") ERROR: paramficient " << param->GetName()
-                            << " is not of type RooAbsReal" << endl;
+                            << " is not of type RooAbsReal" << std::endl;
       assert(0);
     }
     _paramList.add(*param);
@@ -83,14 +81,14 @@ ResponseFunction::ResponseFunction(const char *name, const char *title,
 
   _lowIter = _lowList.createIterator();
 
-  unique_ptr<TIterator> lowIter(lowList.createIterator());
+  std::unique_ptr<TIterator> lowIter(lowList.createIterator());
   RooAbsArg *low;
   while ((low = (RooAbsArg *)lowIter->Next()))
   {
     if (!dynamic_cast<RooAbsReal *>(low))
     {
       coutE(InputArguments) << "ResponseFunction::ctor(" << GetName() << ") ERROR: paramficient " << low->GetName()
-                            << " is not of type RooAbsReal" << endl;
+                            << " is not of type RooAbsReal" << std::endl;
       assert(0);
     }
     _lowList.add(*low);
@@ -98,14 +96,14 @@ ResponseFunction::ResponseFunction(const char *name, const char *title,
 
   _highIter = _highList.createIterator();
 
-  unique_ptr<TIterator> highIter(highList.createIterator());
+  std::unique_ptr<TIterator> highIter(highList.createIterator());
   RooAbsArg *high;
   while ((high = (RooAbsArg *)highIter->Next()))
   {
     if (!dynamic_cast<RooAbsReal *>(high))
     {
       coutE(InputArguments) << "ResponseFunction::ctor(" << GetName() << ") ERROR: paramficient " << high->GetName()
-                            << " is not of type RooAbsReal" << endl;
+                            << " is not of type RooAbsReal" << std::endl;
       assert(0);
     }
     _highList.add(*high);
@@ -151,12 +149,12 @@ void ResponseFunction::setInterpCode(RooAbsReal &param, int code)
   if (index < 0)
   {
     coutE(InputArguments) << "ResponseFunction::setInterpCode ERROR:  " << param.GetName()
-                          << " is not in list" << endl;
+                          << " is not in list" << std::endl;
   }
   else
   {
     coutW(InputArguments) << "ResponseFunction::setInterpCode :  " << param.GetName()
-                          << " is now " << code << endl;
+                          << " is now " << code << std::endl;
     _interpCode.at(index) = code;
   }
   // GHL: Adding suggestion by Swagato:
@@ -264,12 +262,7 @@ Double_t ResponseFunction::evaluate() const
   _paramIter->Reset();
 
   RooAbsReal *param;
-  //const RooArgSet* nset = _paramList.nset() ;
   int i = 0;
-
-  // TString name = GetName();
-  // if (name == TString("ZHWW_ll12_vzll_epsilon") )
-  //    //    std::cout << "evaluate flexible interp var - init flag is " << _logInit << std::endl;
 
   while ((param = (RooAbsReal *)_paramIter->Next()))
   {
@@ -277,34 +270,46 @@ Double_t ResponseFunction::evaluate() const
 
     Int_t icode = _interpCode[i];
 
+    double x = param->getVal();
+    double highVar = (dynamic_cast<RooAbsReal *>(_highList.at(i)))->getVal();
+    double lowVar = (dynamic_cast<RooAbsReal *>(_lowList.at(i)))->getVal();
+    double nominal = _nominal.at(i);
+    int sign = (highVar > 0) ? +1 : -1;
+
     switch (icode)
     {
 
     case 0:
     {
       // piece-wise linear: only consider upper uncertainty as it should always be symmetric in XML workspace builder
-      total *= _nominal.at(i) + param->getVal() * ((RooAbsReal *)(_highList.at(i)))->getVal();
+      total *= nominal + x * highVar;
       break;
     }
     case 1:
     {
       // pice-wise log: only consider upper uncertainty as it should always be symmetric in XML workspace builder
-      total *= pow(1 + ((RooAbsReal *)(_highList.at(i)))->getVal() / _nominal.at(i), param->getVal());
+      total *= logn(nominal, fabs(highVar), sign * x);
       break;
     }
     case 4:
     {
       double boundary = _interpBoundary;
-      double x = param->getVal();
-      //std::cout << icode << " param " << param->GetName() << "  " << param->getVal() << " boundary " << boundary << std::endl;
 
-      if (x >= boundary)
+      if (fabs(lowVar) / nominal >= 1)
       {
-        total *= std::pow(1 + ((RooAbsReal *)(_highList.at(i)))->getVal() / _nominal.at(i), param->getVal());
+        coutE(InputArguments) << "Lower variation of nuisance parameter " << param->GetName()
+                              << " is larger than unity. It is not allowed. Aborting..."
+                              << std::endl;
+        assert(0);
       }
-      else if (x <= -boundary)
+
+      if (sign * x >= boundary)
       {
-        total *= std::pow(1 + ((RooAbsReal *)(_lowList.at(i)))->getVal() / _nominal.at(i), -param->getVal());
+        total *= logn(nominal, fabs(highVar), sign * x);
+      }
+      else if (sign * x <= -boundary)
+      {
+        total *= logn(nominal, -fabs(lowVar), -sign * x);
       }
       else if (x != 0)
       {
@@ -315,38 +320,34 @@ Double_t ResponseFunction::evaluate() const
     default:
     {
       coutE(InputArguments) << "ResponseFunction::evaluate ERROR:  " << param->GetName()
-                            << " with unknown interpolation code" << endl;
+                            << " with unknown interpolation code" << std::endl;
     }
     }
     ++i;
   }
 
-  // if(total<=0) {
-  //    total= TMath::Limits<double>::Min();
-  // }
-
   return total;
 }
 
-void ResponseFunction::printMultiline(ostream &os, Int_t contents,
+void ResponseFunction::printMultiline(std::ostream &os, Int_t contents,
                                       Bool_t verbose, TString indent) const
 {
   RooAbsReal::printMultiline(os, contents, verbose, indent);
-  os << indent << "--- ResponseFunction ---" << endl;
+  os << indent << "--- ResponseFunction ---" << std::endl;
   printResponseFunctions(os);
 }
 
-void ResponseFunction::printResponseFunctions(ostream &os) const
+void ResponseFunction::printResponseFunctions(std::ostream &os) const
 {
   _paramIter->Reset();
   for (int i = 0; i < (int)_paramList.getSize(); i++)
   {
     RooAbsReal *param = (RooAbsReal *)_paramIter->Next();
-    os << setw(36) << param->GetName() << ": "
-       << setw(7) << _nominal.at(i) << "  "
-       << setw(7) << ((RooAbsReal *)(_lowList.at(i)))->getVal() << "  "
-       << setw(7) << ((RooAbsReal *)(_highList.at(i)))->getVal()
-       << setw(7) << _interpCode.at(i)
-       << endl;
+    os << std::setw(36) << param->GetName() << ": "
+       << std::setw(7) << _nominal.at(i) << "  "
+       << std::setw(7) << ((RooAbsReal *)(_lowList.at(i)))->getVal() << "  "
+       << std::setw(7) << ((RooAbsReal *)(_highList.at(i)))->getVal()
+       << std::setw(7) << _interpCode.at(i)
+       << std::endl;
   }
 }
