@@ -36,6 +36,7 @@ int _nCPU = 1;
 double _initial_guess = 1;
 bool _saveFitResult = false;
 bool _betterBands = true;
+bool _doBlind = false;
 bool _GKIntegrator = false;
 bool _useBatch = false;
 float _samplingRelTol = -1.;
@@ -100,7 +101,9 @@ int main( int argc, char** argv )
     ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
       "Save fit result" )
     ( "betterBands",         po::value<bool>(&_betterBands)->default_value(_betterBands),
-      "Calculate corrected limit band" )
+      "Calculate corrected limit band." )
+    ( "doBlind",         po::value<bool>(&_doBlind)->default_value(_doBlind),
+      "Run blinded (expect only) limit." )
     ( "GKIntegrator",  po::value<bool>(&_GKIntegrator)->default_value(_GKIntegrator),
       "Use Gauss Kronrod Integrator." )
     ( "doExp",  po::value<bool>(&_doExp)->default_value(_doExp),
@@ -238,6 +241,8 @@ int main( int argc, char** argv )
   limitCalculator->setTestStatisticMode(_testStatMode);
   limitCalculator->setDoExp(_doExp);
   limitCalculator->setDoObs(_doObs);
+  limitCalculator->setBlind(_doBlind);
+  
   // Fitting 
   TStopwatch timer;
   spdlog::info("Starting limit setting...");
