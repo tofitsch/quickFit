@@ -22,6 +22,7 @@ std::string _fixNPStr = "";
 std::string _fixAttStr = "";
 
 std::string _externalConstraint = "";
+std::string _rangeName = "";
 
 bool _saveWS = false;
 bool _saveErrors = false;
@@ -114,6 +115,8 @@ int main( int argc, char** argv )
                          "Set SumW2 error" )
     ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
                          "Set error level." )
+    ( "range,r",    po::value<std::string>(&_rangeName)->default_value(_rangeName),
+                         "Set fit range name" )
     #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
     ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
                          "If using vectorize computation on CPU." )
@@ -260,6 +263,8 @@ int main( int argc, char** argv )
   fitter->setStorageLevel( _storageLevel );
   fitter->setErrorLevel( _errorLevel );
   fitter->setSumW2( _setSumW2 );
+  fitter->setRangeName(_rangeName);
+
   #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
   fitter->setBatchMode( _useBatch );
   fitter->setSamplingRelTol( _samplingRelTol );
