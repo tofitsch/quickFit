@@ -409,17 +409,17 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
 #else
   RooAbsReal *nll = NULL;
   if(_rangeName != "")
-    pdf->createNLL(*data, NumCPU(_nCPU),
-                   Constrain(*mc->GetNuisanceParameters()),
-                   GlobalObservables(*mc->GetGlobalObservables()),
-                   ConditionalObservables(*mc->GetConditionalObservables()),
-                   ExternalConstraints(*_externalConstraint), Range(_rangeName), SplitRange());
+    nll = pdf->createNLL(*data, NumCPU(_nCPU),
+                         Constrain(*mc->GetNuisanceParameters()),
+                         GlobalObservables(*mc->GetGlobalObservables()),
+                         ConditionalObservables(*mc->GetConditionalObservables()),
+                         ExternalConstraints(*_externalConstraint), Range(_rangeName), SplitRange());
   else
-    pdf->createNLL(*data, NumCPU(_nCPU),
-                   Constrain(*mc->GetNuisanceParameters()),
-                   GlobalObservables(*mc->GetGlobalObservables()),
-                   ConditionalObservables(*mc->GetConditionalObservables()),
-                   ExternalConstraints(*_externalConstraint));
+    nll = pdf->createNLL(*data, NumCPU(_nCPU),
+                         Constrain(*mc->GetNuisanceParameters()),
+                         GlobalObservables(*mc->GetGlobalObservables()),
+                         ConditionalObservables(*mc->GetConditionalObservables()),
+                         ExternalConstraints(*_externalConstraint));
 #endif
   if (_fixStarCache)
     utils::fixRooStarCache(mc->GetWS()); // needs to be done twice.
