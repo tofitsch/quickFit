@@ -125,7 +125,6 @@ NOTE: The script runs significantly faster when compiled
 #include "fitTool.h"
 #include "auxUtils.h"
 
-using namespace std;
 using namespace RooFit;
 using namespace RooStats;
 
@@ -153,11 +152,11 @@ class limitTool{
   int maxRetries             ; // number of minimize(fcn) retries before giving up
 
   //don't touch!
-  map<RooNLLVar*, double> map_nll_muhat;
-  map<RooNLLVar*, double> map_muhat;
-  map<RooDataSet*, RooNLLVar*> map_data_nll;
-  map<RooNLLVar*, string> map_snapshots;
-  map<RooNLLVar*, map<double, double> > map_nll_mu_sigma;
+  std::map<RooNLLVar*, double> map_nll_muhat;
+  std::map<RooNLLVar*, double> map_muhat;
+  std::map<RooDataSet*, RooNLLVar*> map_data_nll;
+  std::map<RooNLLVar*, std::string> map_snapshots;
+  std::map<RooNLLVar*, std::map<double, double> > map_nll_mu_sigma;
   RooWorkspace* w;
   ModelConfig* mc;
   RooDataSet* data;

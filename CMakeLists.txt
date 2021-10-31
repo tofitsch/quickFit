@@ -47,7 +47,7 @@ file(GLOB srcPaths src/*)
 
 foreach (_incPath ${incPaths})
 	get_filename_component(_incName ${_incPath} NAME)
-    	if(NOT ${_incName} MATCHES "LinkDef.h")
+    	if(NOT ${_incName} MATCHES "LinkDef.h" AND NOT ${_incName} MATCHES "spdlog")
     	       list(APPEND quickFitHeaders ${_incName})
 	endif()
 endforeach()

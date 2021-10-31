@@ -7,6 +7,7 @@
 #include "fitTool.h"
 #include "auxUtils.h"
 
+#include "spdlog/spdlog.h"
 
 std::string _ssname = "ucmles";
 std::string _outputFile = "";
@@ -128,26 +129,26 @@ int main( int argc, char** argv )
   po::variables_map vm;
   try
   {
-    po::store( po::command_line_parser( argc, argv ).options( desc ).run(), vm );
-    po::notify( vm );
+    po::store(po::command_line_parser(argc, argv).options(desc).run(), vm);
+    po::notify(vm);
   }
-  catch ( std::exception& ex )
+  catch (std::exception &ex)
   {
-    std::cerr << "Invalid options: " << ex.what() << std::endl;
-    std::cout << "Invalid options: " << ex.what() << std::endl;
-    std::cout << "Use manager --help to get a list of all the allowed options"  << std::endl;
+    spdlog::error("Invalid options: {}", ex.what());
+    spdlog::error("Use '{} --help' to get a list of all the allowed options", argv[0]);
     return 999;
   }
-  catch ( ... )
+  catch (...)
   {
-    std::cerr << "Unidentified error parsing options." << std::endl;
+    spdlog::error("Unidentified error parsing options...");
+    std::cout << desc;
     return 1000;
   }
 
   // if help, print help
-  if ( !vm.count("inputFile") || vm.count( "help" ) )
+  if (!vm.count("inputFile") || vm.count("help"))
   {
-    std::cout << "Usage: manager [options]\n";
+    spdlog::info("Usage: {} [options]", argv[0]);
     std::cout << desc;
     return 0;
   }
@@ -160,27 +161,31 @@ int main( int argc, char** argv )
   RooMsgService::instance().setGlobalKillBelow(RooFit::ERROR);
   
   // Get workspace, model, and data from file
-  TFile *tf = TFile::Open( (TString) _inputFile );
-  if (not tf->IsOpen()) {
-    std::cout << "Error: TFile \'" << _inputFile << "\' was not found." << endl;
+  TFile *tf = TFile::Open(_inputFile.c_str());
+  if (not tf->IsOpen())
+  {
+    spdlog::error("TFile '{}' was not found...", _inputFile.c_str());
     return 1;
   }
 
-  RooWorkspace *ws = (RooWorkspace*)tf->Get( (TString) _wsName );
-  if (ws == nullptr) {
-    std::cout << "Error: Workspace \'" << _wsName << "\' does not exist in the TFile." << endl;
+  RooWorkspace *ws = (RooWorkspace *)tf->Get(_wsName.c_str());
+  if (ws == nullptr)
+  {
+    spdlog::error("Workspace '{}' does not exist in the TFile...", _wsName.c_str());
     return 1;
   }
-  
-  RooStats::ModelConfig *mc = (RooStats::ModelConfig*)ws->obj( (TString) _mcName );
-  if (mc == nullptr) {
-    std::cout << "Error: ModelConfig \'" << _mcName << "\' does not exist in workspace." << endl;
+
+  RooStats::ModelConfig *mc = (RooStats::ModelConfig *)ws->obj(_mcName.c_str());
+  if (mc == nullptr)
+  {
+    spdlog::error("ModelConfig '{}' does not exist in workspace...", _mcName.c_str());
     return 1;
   }
-  
-  RooAbsData *data = ws->data( (TString) _dataName );
-  if (data == nullptr) {
-    std::cout << "Error: Dataset \'" << _dataName << "\' does not exist in workspace." << endl;
+
+  RooDataSet *data = (RooDataSet *)ws->data(_dataName.c_str());
+  if (data == nullptr)
+  {
+    spdlog::error("Dataset '{}' does not exist in workspace.", _dataName.c_str());
     return 1;
   }
 
@@ -198,17 +203,9 @@ int main( int argc, char** argv )
 
   
   // Fix nuisance narameters
-  if ( vm.count("fixNP") ) {
-    cout << endl << "Fixing nuisance parameters : " << endl;
-    std::vector<std::string> fixNPStrs = auxUtils::Tokenize( _fixNPStr, "," );
-    for( unsigned int inp(0); inp < fixNPStrs.size(); inp++ ) {
-      RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName( (TString) fixNPStrs[inp]);
-      for (RooLinkedListIter it = fixNPs->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
-	cout << "   Fixing nuisance parameter " << NP->GetName() << " to value " << NP->getVal() <<endl;
-        NP->setConstant( kTRUE );
-      }
-    }
-  }
+  if (vm.count("fixNP"))
+    utils::fixNP(mc, _fixNPStr);
+
   if ( vm.count("fixAtt") ) {
     cout << endl << "Fixing nuisance parameters with attribute : " << _fixAttStr << endl;
     for (RooLinkedListIter it = mc->GetNuisanceParameters()->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
@@ -219,17 +216,10 @@ int main( int argc, char** argv )
     }
   }
 
-
-
-
   // Set external PDF (should be save in the same workspace)
   RooArgSet externalConstrSet;
-  if ( vm.count("externalConstraint") ) {
-    std::vector<std::string> externalConstrStrs = auxUtils::Tokenize( _externalConstraint, "," );
-    for ( auto externalConstrName : externalConstrStrs )
-      if ( ws->pdf(externalConstrName.c_str()) ) externalConstrSet.add(*ws->pdf(externalConstrName.c_str()));
-      else cout << auxUtils::FAIL << "External constraint " << externalConstrName << " not in workspace. Skipping." << auxUtils::ENDC <<endl;
-  }
+  if (vm.count("externalConstraint"))
+    utils::setExtConstr(ws, _externalConstraint, &externalConstrSet);
 
   RooArgSet fitPOIs;
   // Prepare parameters of interest
@@ -271,44 +261,37 @@ int main( int argc, char** argv )
   #endif
   // Sanity checks on model 
   if (_checkWS) {
-    cout << "Performing sanity checks on model..." << endl;
+    spdlog::info("Performing sanity checks on model...");
     bool validModel = fitter->checkModel( *mc, true );
-    cout << "Sanity checks on the model: " << (validModel ? "OK" : "FAIL") << endl;
+    spdlog::info("Sanity checks on the model: {}", (validModel ? "OK" : "FAIL"));
   }
 
   // Fitting 
   TStopwatch timer;
-  cout << endl << "Starting fit..." << endl;
+  spdlog::info("Starting fit...");
   int status = fitter->profileToData( mc, data ); // Perform fit
   timer.Stop();
   double t_cpu_ = timer.CpuTime()/60.;
   double t_real_ = timer.RealTime()/60.;
-  printf("\nAll fits done in %.2f min (cpu), %.2f min (real)\n", t_cpu_, t_real_);
+  spdlog::info("All fits done in {} min (cpu), {} min (real)", t_cpu_, t_real_);
 
-  string STATMSG = (status) ? "\033[91m STATUS FAILED \033[0m" : "\033[92m STATUS OK \033[0m" ;
-
-
+  std::string STATMSG = (status) ? "\033[91m STATUS FAILED \033[0m" : "\033[92m STATUS OK \033[0m" ;
 
   // Print summary 
-  cout << endl << "  Fit Summary of POIs (" << STATMSG << ")" << endl;
-  cout << "------------------------------------------------" << endl;
-
-
+  spdlog::info("  Fit Summary of POIs ({})", STATMSG.c_str());
+  spdlog::info("------------------------------------------------");
 
   for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
     POI->Print();
   }
 
-
-
-
-  if (status) {
-    cout << auxUtils::FAIL << endl;
-    cout << "   *****************************************" << endl;
-    cout << "          WARNING: Fit status failed.       " << endl;
-    cout << "   *****************************************" << auxUtils::ENDC << endl;
+  if (status)
+  {
+    spdlog::error("*****************************************");
+    spdlog::error("       WARNING: Fit status failed.       ");
+    spdlog::error("*****************************************");
   }
 
-  cout << endl;
+  tf->Close();
   return 0;
 }
