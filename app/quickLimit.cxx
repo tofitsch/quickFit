@@ -59,6 +59,8 @@ int main( int argc, char** argv )
       "Name of the model config" )
     ( "snapshot,s",    po::value<std::string>(&_snapshot)->default_value(_snapshot), 
       "Load snapshot from workspace" )
+    ( "asimovDataName,a",      po::value<std::string>(&_asimovDataName)->default_value(_asimovDataName), 
+      "Name of backgrond-only Asimov dataset to be used in limit setting. PLEASE MAKE SURE SNAPSHOTS 'conditionalNuis_0' AND 'conditionalGlobs_0' ARE SAVED IN WORKSPACE!!!" )
     // Model Options
     ( "poi,p",         po::value<std::string>(&_poiStr),     "Specify POIs to be used in fit" )
 
@@ -226,7 +228,12 @@ int main( int argc, char** argv )
   limitCalculator->setBetterBands(_betterBands);
   // Fitting 
   TStopwatch timer;
-  cout << endl << "Starting limit setting..." << endl;
+  spdlog::info("Starting limit setting...");
+  if (_asimovDataName != "" && (!ws->loadSnapshot("conditionalNuis_0") || !ws->loadSnapshot("conditionalGlobs_0")))
+  {
+    spdlog::error("When using user-defined background-only Asimov data, snapshots 'conditionalNuis_0' and 'conditionalGlobs_0' must be provied...");
+    return 1;
+  }
   limitCalculator->runAsymptoticsCLs(_outputFile, _asimovDataName.c_str()); // Perform fit
   timer.Stop();
   double t_cpu_ = timer.CpuTime()/60.;
