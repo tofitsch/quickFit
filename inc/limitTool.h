@@ -194,9 +194,6 @@ class limitTool{
   double calcPb(double qmu_tilde, double sigma, double mu);
   double calcDerCLs(double qmu, double sigma, double mu);
   int minimize(RooNLLVar* nll);
-  int minimize(RooAbsReal* nll);
-  //RooDataSet* makeAsimovData2(RooDataSet* conditioningData, double mu_true, double mu_prof = -999, string* mu_str = NULL, string* mu_prof_str = NULL);
-  //RooDataSet* makeAsimovData2(RooNLLVar* conditioningNLL, double mu_true, double mu_prof = -999, string* mu_str = NULL, string* mu_prof_str = NULL);
 
   void unfoldConstraints(RooArgSet& initial, RooArgSet& final, RooArgSet& obs, RooArgSet& nuis, int& counter);
   RooDataSet* makeAsimovData(bool doConditional, RooNLLVar* conditioning_nll, double mu_val, string* mu_str = NULL, string* mu_prof_str = NULL, double mu_val_profile = -999, bool doFit = true);

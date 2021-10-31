@@ -49,6 +49,7 @@ float _samplingRelTol = -1.;
 
 int main( int argc, char** argv )
 {
+  spdlog::set_pattern("[%Y-%m-%d %H:%M:%S] [thread %t] [%^%l%$] \t %v");
   namespace po = boost::program_options;
   po::options_description desc( "quickFit options" );
   desc.add_options()

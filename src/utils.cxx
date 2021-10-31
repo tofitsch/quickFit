@@ -113,7 +113,7 @@ RooRealVar *utils::setupPOI(ModelConfig *mc, const std::string _poiStr, RooArgSe
     // check if variable is in workspace
     if (not ws->var(poiName))
     {
-      spdlog::warn("\tPOI {} not in workspace. Skipping...", poiName.Data());
+      spdlog::warn("---> POI {} not in workspace. Skipping...", poiName.Data());
       continue;
     }
 
@@ -156,7 +156,7 @@ RooRealVar *utils::setupPOI(ModelConfig *mc, const std::string _poiStr, RooArgSe
     if (!firstPOI && !ws->var(poiName)->isConstant())
     {
       firstPOI = ws->var(poiName);
-      spdlog::info("\tSet first POI to {}", firstPOI->GetName());
+      spdlog::info("---> Set first POI to {}", firstPOI->GetName());
     }
   }
 
@@ -203,7 +203,7 @@ void utils::fixNP(ModelConfig *mc, const std::string _fixNPStr)
     RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName(fixNPStrs[inp].c_str());
     for (RooLinkedListIter it = fixNPs->iterator(); RooRealVar *NP = dynamic_cast<RooRealVar *>(it.Next());)
     {
-      spdlog::info("\tFixing nuisance parameter {} to value {}", NP->GetName(), NP->getVal());
+      spdlog::info("---> Fixing nuisance parameter {} to value {}", NP->GetName(), NP->getVal());
       NP->setConstant(kTRUE);
     }
   }
@@ -216,9 +216,9 @@ void utils::setExtConstr(RooWorkspace *ws, const std::string _externalConstraint
   for (auto externalConstrName : externalConstrStrs)
     if (ws->pdf(externalConstrName.c_str()))
     {
-      spdlog::info("\tAdding external constraint {}", externalConstrName.c_str());
+      spdlog::info("---> Adding external constraint {}", externalConstrName.c_str());
       externalConstrSet->add(*ws->pdf(externalConstrName.c_str()));
     }
     else
-      spdlog::error("\tExternal constraint {} not in workspace. Skipping...", externalConstrName.c_str());
+      spdlog::error("---> External constraint {} not in workspace. Skipping...", externalConstrName.c_str());
 }

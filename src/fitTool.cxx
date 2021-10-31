@@ -2,6 +2,8 @@
 
 #include "RooMinimizerExt.h"
 
+#include "spdlog/spdlog.h"
+
 fitTool::fitTool()
 {
   // Default values for the minimizer
@@ -50,7 +52,7 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
   {
     ok = false;
     errors << "ERROR: model does not define observables.\n";
-    std::cout << errors.str() << std::endl;
+    spdlog::error(errors.str());
     if (throwOnFail)
       throw std::invalid_argument(errors.str());
     else
@@ -158,7 +160,8 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
            << " is not allowed to float (it's not nuisance, poi, observable or global observable)\n";
   }
   iter.reset();
-  std::cout << errors.str() << std::endl;
+  if (errors.str() != "")
+    spdlog::error(errors.str());
   if (!ok && throwOnFail)
     throw std::invalid_argument(errors.str());
   return ok;
@@ -176,8 +179,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data)
 
   if (_outputFile != "")
   {
-    cout << endl
-         << "Saving results to " << _outputFile << endl;
+    spdlog::info("Saving results to {}", _outputFile.Data());
     // Create output file and save fit results
     TFile *fout = new TFile(_outputFile, "RECREATE");
     fout->cd();
@@ -259,8 +261,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
 
   if (_useSIMPLEX)
   {
-    cout << endl
-         << "Starting fit with SIMPLEX..." << endl;
+    spdlog::info("Starting fit with SIMPLEX...");
     _status += minim.simplex();
   }
 
@@ -270,8 +271,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
 
   if (_useHESSE)
   {
-    cout << endl
-         << "Starting fit with HESSE..." << endl;
+    spdlog::info("Starting fit with HESSE...");
     _status += minim.hesse();
     minim.save("hesse", "")->Print();
   }
@@ -279,9 +279,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
   // Copied from RooAbsPdf::fitTo()
   if (_doSumW2 == 1 && minim.getNPar() > 0)
   {
-    cout << endl
-         << "Evaluating SumW2 error..." << endl
-         << endl;
+    spdlog::info("Evaluating SumW2 error...");
     // Make list of RooNLLVar components of FCN
     RooArgSet *comps = nll->getComponents();
     vector<RooNLLVar *> nllComponents;
@@ -304,7 +302,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
     {
       (*it)->applyWeightSquared(kTRUE);
     }
-    cout << "Calculating sum-of-weights-squared correction matrix for covariance matrix" << endl;
+    spdlog::info("Calculating sum-of-weights-squared correction matrix for covariance matrix");
     minim.hesse();
     RooFitResult *rw2 = minim.save();
     for (vector<RooNLLVar *>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it)
@@ -319,7 +317,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
     CholeskyDecompGenDim<Double_t> decomp(matC.GetNrows(), matC);
     if (!decomp)
     {
-      cerr << "ERROR: Cannot apply sum-of-weights correction to covariance matrix: correction matrix calculated with weight-squared is singular" << endl;
+      spdlog::error("Cannot apply sum-of-weights correction to covariance matrix: correction matrix calculated with weight-squared is singular");
     }
     else
     {
@@ -342,31 +340,25 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
 
   if (_useMINOS > 0)
   {
-    cout << endl
-         << "Starting fit with MINOS..." << endl;
+    spdlog::info("Starting fit with MINOS...");
     if (_useMINOS == 1)
     {
-      cout << endl
-           << "Evaluating MINOS errors for all POIs..." << endl;
+      spdlog::info("Evaluating MINOS errors for all POIs...");
       _status += minim.minos(*_paramList);
     }
     else if (_useMINOS == 2)
     {
-      cout << endl
-           << "Evaluating MINOS errors for all NPs..." << endl;
+      spdlog::info("Evaluating MINOS errors for all NPs...");
       _status += minim.minos(*mc->GetNuisanceParameters());
     }
     else if (_useMINOS == 3)
     {
-      cout << endl
-           << "Evaluating MINOS errors for both POIs and NPs..." << endl;
+      spdlog::info("Evaluating MINOS errors for both POIs and NPs...");
       _status += minim.minos(RooArgSet(*_paramList, *mc->GetNuisanceParameters()));
     }
     else
     {
-      cout << endl
-           << "Unknown code for MINOS fit " << _useMINOS
-           << " assume running MINOS only on POIs..." << endl;
+      spdlog::error("Unknown code for MINOS fit {}. Assume running MINOS only on POIs...", _useMINOS);
       _status += minim.minos(*_paramList);
     }
   }
@@ -386,7 +378,7 @@ void fitTool::setBinnedLHAttr(ModelConfig *mc)
     std::string name = v->GetName();
     if (v->IsA() == RooRealSumPdf::Class())
     {
-      std::cout << "\tset binned likelihood for: " << v->GetName() << std::endl;
+      spdlog::info("Set binned likelihood for: {}", v->GetName());
       v->setAttribute("BinnedLikelihood", true);
     }
   }
@@ -396,7 +388,7 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
 {
   RooAbsPdf *pdf = mc->GetPdf();
   TStopwatch timer1;
-  std::cout << "   Building NLL..." << std::endl;
+  spdlog::info("Building NLL...");
   // RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU,3),
   if (_fixStarCache)
     utils::fixRooStarCache(mc->GetWS());
@@ -428,7 +420,7 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
   timer1.Stop();
   double t_cpu_ = timer1.CpuTime() / 60.;
   double t_real_ = timer1.RealTime() / 60.;
-  printf("   NLL built in %.2f min (cpu), %.2f min (real)\n", t_cpu_, t_real_);
+  spdlog::info("NLL built in {} min (cpu), {} min (real)", t_cpu_, t_real_);
   return nll;
 }
 
@@ -436,7 +428,7 @@ void fitTool::setStorageLevel(int level)
 {
   if (_minAlgo != "Minuit2")
   {
-    cout << auxUtils::FAIL << "\tWARNING: storage level can only be set for Minuit2" << auxUtils::ENDC << endl;
+    spdlog::warn("Storage level can only be set for Minuit2");
     return;
   }
   ROOT::Math::IOptions *opt = &ROOT::Math::MinimizerOptions::Default(_minAlgo);
