@@ -202,8 +202,8 @@ double ResponseFunction::PolyInterpValue(int i, double x) const
 
       // location of the 6 coefficient for the j-th variable
       double *coeff = &_polCoeff[j * 6];
-      double highVar = _nominal.at(j) + fabs((dynamic_cast<RooAbsReal *>(_highList.at(i)))->getVal());
-      double lowVar = _nominal.at(j) - fabs((dynamic_cast<RooAbsReal *>(_lowList.at(i)))->getVal());
+      double highVar = _nominal.at(j) + fabs((dynamic_cast<RooAbsReal *>(_highList.at(j)))->getVal());
+      double lowVar = (_nominal.at(j) * _nominal.at(j)) / (_nominal.at(j) + fabs((dynamic_cast<RooAbsReal *>(_lowList.at(j)))->getVal()));
 
       // GHL: Swagato's suggestions
       double pow_up = std::pow(highVar / _nominal.at(j), x0);
@@ -271,7 +271,6 @@ Double_t ResponseFunction::evaluate() const
     Int_t icode = _interpCode[i];
 
     double highVar = fabs((dynamic_cast<RooAbsReal *>(_highList.at(i)))->getVal());
-    double lowVar = -fabs((dynamic_cast<RooAbsReal *>(_lowList.at(i)))->getVal());
     double nominal = _nominal.at(i);
     double x = ((dynamic_cast<RooAbsReal *>(_highList.at(i)))->getVal() > 0) ? +param->getVal() : -param->getVal();
 
@@ -293,14 +292,7 @@ Double_t ResponseFunction::evaluate() const
     case 4:
     {
       double boundary = _interpBoundary;
-
-      if (fabs(lowVar) / nominal >= 1)
-      {
-        coutE(InputArguments) << "Lower variation of nuisance parameter " << param->GetName()
-                              << " is larger than unity. It is not allowed. Aborting..."
-                              << std::endl;
-        assert(0);
-      }
+      double lowVar = fabs((dynamic_cast<RooAbsReal *>(_lowList.at(i)))->getVal());
 
       if (x >= boundary)
       {
@@ -308,7 +300,7 @@ Double_t ResponseFunction::evaluate() const
       }
       else if (x <= -boundary)
       {
-        total *= logn(nominal, lowVar, -x);
+        total *= logn(nominal, lowVar, x);
       }
       else if (x != 0)
       {
