@@ -8,7 +8,6 @@
 #pragma link C++ nestedclass;
 
 /* Custom classes (other than those in RooFitExtensions) */
-#pragma link C++ class ResponseFunction+;
 #pragma link C++ class HggMG5aMCNLOLineShapePdf+;
 
 #endif
