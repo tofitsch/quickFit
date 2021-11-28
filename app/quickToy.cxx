@@ -16,6 +16,7 @@ std::string _snapshot = "";
 
 std::string _poiStr = "";
 bool _binned = false;
+bool _randomizeGlobObs = true;
 int _seed = 0;
 
 int main( int argc, char** argv )
@@ -40,6 +41,7 @@ int main( int argc, char** argv )
 
     ( "seed",         po::value<int>(&_seed)->required(),     "Random seed (REQUIRED)" )
     ( "binned,b",         po::value<bool>(&_binned)->default_value(_binned),     "Generate binned toy" )
+    ( "randomizeGlobObs,r",         po::value<bool>(&_randomizeGlobObs)->default_value(_randomizeGlobObs),     "Randomize global observables" )
     
     ( "help,h",          "Print help message")
     ;
@@ -122,7 +124,9 @@ int main( int argc, char** argv )
   }
   
   // mc->GetGlobalObservables()->Print("V");
-  utils::randomizeSet(mc->GetPdf(), const_cast<RooArgSet*>(mc->GetGlobalObservables()), _seed);
+  if(_randomizeGlobObs) {
+    utils::randomizeSet(mc->GetPdf(), const_cast<RooArgSet*>(mc->GetGlobalObservables()), _seed);
+  }
   // mc->GetGlobalObservables()->Print("V");
   
   unique_ptr<RooDataSet> toyData;
