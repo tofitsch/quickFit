@@ -202,6 +202,7 @@ class limitTool{
   void unfoldConstraints(RooArgSet& initial, RooArgSet& final, RooArgSet& obs, RooArgSet& nuis, int& counter);
   RooDataSet* makeAsimovData(bool doConditional, RooNLLVar* conditioning_nll, double mu_val, string* mu_str = NULL, string* mu_prof_str = NULL, double mu_val_profile = -999, bool doFit = true);
   void setBetterBands(bool flag){betterBands=flag;}
+  void setBlind(bool flag){doBlind=flag; conditionalExpected = 1 && !doBlind; doObs = 1 && !doBlind; }
 };
 
 #endif
