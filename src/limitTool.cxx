@@ -17,7 +17,7 @@ limitTool::limitTool(RooWorkspace *w_, ModelConfig *mc_, RooDataSet *data_, fitT
   killBelowFatal = 1;                  // In case you want to suppress RooFit warnings further, set to 1
   doBlind = 0;                         // in case your analysis is blinded
   conditionalExpected = 1 && !doBlind; // Profiling mode for Asimov data: 0 = conditional MLEs, 1 = nominal MLEs
-  doTilde = 1;                         // bound mu at zero if true and do the \tilde{q}_{mu} asymptotics
+  doTilde = 1;                         // bound mu at zero if true and do the \tilde{q}_{mu} asymptotics. If doTilde = 2, directly bound mu to be positive in unconditional fit
   doExp = 1;                           // compute expected limit
   doObs = 1 && !doBlind;               // compute observed limit
   precision = 0.005;                   // % precision in mu that defines iterative cutoff
@@ -93,14 +93,21 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   double mu_up_n1 = mu_up_n1_approx;
   double mu_up_n2 = mu_up_n2_approx;
 
-  _firstPOI->setRange(-5 * sigma, 5 * sigma);
+  if (doTilde == 2)
+    _firstPOI->setRange(0, 5 * sigma);
+  else
+    _firstPOI->setRange(-5 * sigma, 5 * sigma);
+
   map<int, int> N_status;
   if (betterBands && doExp) // no better time than now to do this
   {
     // find quantiles, starting with +2, since we should be at +1.96 right now
 
     double init_targetCLs = target_CLs;
-    _firstPOI->setRange(-5 * sigma, 5 * sigma);
+    if (doTilde == 2)
+      _firstPOI->setRange(0, 5 * sigma);
+    else
+      _firstPOI->setRange(-5 * sigma, 5 * sigma);
     for (int N = 2; N >= -2; N--)
     {
       if (N < 0 && !betterNegativeBands)
@@ -134,7 +141,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
       double nll_val = asimov_N_nll->getVal();
       saveSnapshot(asimov_N_nll, NtimesSigma);
       map_muhat[asimov_N_nll] = NtimesSigma;
-      if (N < 0 && doTilde)
+      if (N < 0 && doTilde > 0)
       {
         setMu(0);
         _firstPOI->setConstant(1);
@@ -194,7 +201,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   {
     spdlog::info("--------------------------------");
     spdlog::info("         Final result           ");
-    spdlog::info("--------------------------------");   
+    spdlog::info("--------------------------------");
   }
   spdlog::info("+2sigma: {}", mu_up_p2_approx);
   spdlog::info("+1sigma: {}", mu_up_p1_approx);
@@ -286,7 +293,7 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
     muhat = _firstPOI->getVal();
     saveSnapshot(nll, muhat);
     map_muhat[nll] = muhat;
-    if (muhat < 0 && doTilde)
+    if (muhat < 0 && doTilde > 0)
     {
       setMu(0);
       _firstPOI->setConstant(1);
@@ -430,7 +437,7 @@ double limitTool::getSigma(RooNLLVar *nll, double mu, double muhat, double &qmu)
     spdlog::info("qmu = {}", qmu);
   if (mu * direction < muhat)
     return fabs(mu - muhat) / sqrt(qmu);
-  else if (muhat < 0 && doTilde)
+  else if (muhat < 0 && doTilde > 0)
     return sqrt(mu * mu - 2 * mu * muhat * direction) / sqrt(qmu);
   else
     return (mu - muhat) * direction / sqrt(qmu);
@@ -552,7 +559,7 @@ double limitTool::findCrossing(double sigma_obs, double sigma, double muhat)
     double qmu95 = getQmu95(sigma, mu_guess);
     double qmu;
     qmu = 1. / sigma_obs_extrap / sigma_obs_extrap * (mu_guess - muhat) * (mu_guess - muhat);
-    if (muhat < 0 && doTilde)
+    if (muhat < 0 && doTilde > 0)
       qmu = 1. / sigma_obs_extrap / sigma_obs_extrap * (mu_guess * mu_guess - 2 * mu_guess * muhat);
 
     double dqmu_dmu = 2 * (mu_guess - muhat) / sigma_obs_extrap / sigma_obs_extrap - 2 * qmu * eps;
@@ -710,7 +717,7 @@ double limitTool::calcCLs(double qmu_tilde, double sigma, double mu)
 double limitTool::calcPmu(double qmu, double sigma, double mu)
 {
   double pmu;
-  if (qmu < mu * mu / (sigma * sigma) || !doTilde)
+  if (qmu < mu * mu / (sigma * sigma) || !(doTilde > 0))
   {
     pmu = 1 - ROOT::Math::gaussian_cdf(sqrt(qmu));
   }
@@ -725,7 +732,7 @@ double limitTool::calcPmu(double qmu, double sigma, double mu)
 
 double limitTool::calcPb(double qmu, double sigma, double mu)
 {
-  if (qmu < mu * mu / (sigma * sigma) || !doTilde)
+  if (qmu < mu * mu / (sigma * sigma) || !(doTilde > 0))
   {
     return 1 - ROOT::Math::gaussian_cdf(fabs(mu / sigma) - sqrt(qmu));
   }
@@ -770,7 +777,7 @@ int limitTool::minimize(RooNLLVar *nll)
 {
   nrMinimize++;
   RooAbsReal *fcn = (RooAbsReal *)nll;
-   _fitter->minimize(fcn, mc);
+  _fitter->minimize(fcn, mc);
   return _fitter->status();
 }
 

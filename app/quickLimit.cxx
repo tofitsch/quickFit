@@ -39,6 +39,7 @@ bool _betterBands = true;
 bool _GKIntegrator = false;
 bool _useBatch = false;
 float _samplingRelTol = -1.;
+int _testStatMode = 1; // 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive
 
 int main( int argc, char** argv )
 {
@@ -100,6 +101,8 @@ int main( int argc, char** argv )
       "Calculate corrected limit band" )
     ( "GKIntegrator",  po::value<bool>(&_GKIntegrator)->default_value(_GKIntegrator),
       "Use Gauss Kronrod Integrator." )
+    ( "testStatMode",  po::value<int>(&_testStatMode)->default_value(_testStatMode),
+      "Test statistic mode. 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive" )      
     #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
     ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
                          "If using vectorize computation on CPU." )
@@ -226,6 +229,7 @@ int main( int argc, char** argv )
   // Set fit options
   limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, _initial_guess);
   limitCalculator->setBetterBands(_betterBands);
+  limitCalculator->setTestStatisticMode(_testStatMode);
   // Fitting 
   TStopwatch timer;
   spdlog::info("Starting limit setting...");
