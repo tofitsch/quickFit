@@ -40,6 +40,8 @@ bool _GKIntegrator = false;
 bool _useBatch = false;
 float _samplingRelTol = -1.;
 int _testStatMode = 1; // 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive
+bool _doExp = true;
+bool _doObs = true;
 
 int main( int argc, char** argv )
 {
@@ -101,6 +103,10 @@ int main( int argc, char** argv )
       "Calculate corrected limit band" )
     ( "GKIntegrator",  po::value<bool>(&_GKIntegrator)->default_value(_GKIntegrator),
       "Use Gauss Kronrod Integrator." )
+    ( "doExp",  po::value<bool>(&_doExp)->default_value(_doExp),
+      "Derive expected limit." )
+    ( "doObs",  po::value<bool>(&_doObs)->default_value(_doObs),
+      "Derive observed limit." )
     ( "testStatMode",  po::value<int>(&_testStatMode)->default_value(_testStatMode),
       "Test statistic mode. 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive" )      
     #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
@@ -230,6 +236,8 @@ int main( int argc, char** argv )
   limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, _initial_guess);
   limitCalculator->setBetterBands(_betterBands);
   limitCalculator->setTestStatisticMode(_testStatMode);
+  limitCalculator->setDoExp(_doExp);
+  limitCalculator->setDoObs(_doObs);
   // Fitting 
   TStopwatch timer;
   spdlog::info("Starting limit setting...");

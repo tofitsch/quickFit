@@ -195,32 +195,42 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
     spdlog::error("--------------------------------");
   }
 
-  if (betterBands)
+  if (doExp && betterBands)
+  {
     spdlog::info("Guess for bands");
-  else
-  {
-    spdlog::info("--------------------------------");
-    spdlog::info("         Final result           ");
-    spdlog::info("--------------------------------");
-  }
-  spdlog::info("+2sigma: {}", mu_up_p2_approx);
-  spdlog::info("+1sigma: {}", mu_up_p1_approx);
-  spdlog::info("-1sigma: {}", mu_up_n1_approx);
-  spdlog::info("-2sigma: {}", mu_up_n2_approx);
-  if (betterBands)
-  {
-    spdlog::info("--------------------------------");
-    spdlog::info("         Final result           ");
-    spdlog::info("--------------------------------");
-    spdlog::info("Correct bands");
-    spdlog::info("+2sigma: {}", mu_up_p2);
-    spdlog::info("+1sigma: {}", mu_up_p1);
-    spdlog::info("-1sigma: {}", mu_up_n1);
-    spdlog::info("-2sigma: {}", mu_up_n2);
+    spdlog::info("+2sigma: {}", mu_up_p2_approx);
+    spdlog::info("+1sigma: {}", mu_up_p1_approx);
+    spdlog::info("-1sigma: {}", mu_up_n1_approx);
+    spdlog::info("-2sigma: {}", mu_up_n2_approx);
   }
 
-  spdlog::info("Median:   {}", med_limit);
-  spdlog::info("Observed: {}", obs_limit);
+  spdlog::info("--------------------------------");
+  spdlog::info("         Final result           ");
+  spdlog::info("--------------------------------");
+
+  if (doExp)
+  {
+    if (betterBands)
+    {
+      spdlog::info("Correct bands");
+      spdlog::info("+2sigma: {}", mu_up_p2);
+      spdlog::info("+1sigma: {}", mu_up_p1);
+      spdlog::info("-1sigma: {}", mu_up_n1);
+      spdlog::info("-2sigma: {}", mu_up_n2);      
+    }
+    else
+    {
+      spdlog::info("+2sigma: {}", mu_up_p2_approx);
+      spdlog::info("+1sigma: {}", mu_up_p1_approx);
+      spdlog::info("-1sigma: {}", mu_up_n1_approx);
+      spdlog::info("-2sigma: {}", mu_up_n2_approx);      
+    }
+  }
+
+  if (doExp)
+    spdlog::info("Median:   {}", med_limit);
+  if (doObs)
+    spdlog::info("Observed: {}", obs_limit);
   spdlog::info("--------------------------------");
 
   TFile fout(outputFileName.c_str(), "recreate");

@@ -191,7 +191,9 @@ public:
   double calcPmu(double qmu_tilde, double sigma, double mu);
   double calcPb(double qmu_tilde, double sigma, double mu);
   double calcDerCLs(double qmu, double sigma, double mu);
-  int minimize(RooNLLVar *nll);
+  int minimize(RooNLLVar* nll);
+  void setDoExp(bool flag) { doExp = flag; }
+  void setDoObs(bool flag) { doObs = flag; }
 
   void unfoldConstraints(RooArgSet &initial, RooArgSet &final, RooArgSet &obs, RooArgSet &nuis, int &counter);
   RooDataSet *makeAsimovData(bool doConditional, RooNLLVar *conditioning_nll, double mu_val, string *mu_str = NULL, string *mu_prof_str = NULL, double mu_val_profile = -999, bool doFit = true);
