@@ -33,6 +33,8 @@ fitTool::fitTool()
   _doSumW2 = false;
   _useBatch = false;
   _samplingRelTol = -1.;
+  _saveHesse = false;
+  _fitHesse = false;
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
@@ -169,6 +171,22 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
 
 int fitTool::profileToData(ModelConfig *mc, RooAbsData *data)
 {
+  // Optimize intial values of parameters using saved Hesse pdf
+  if (_fitHesse)
+  {
+    TString hessePdfName = TString(mc->GetPdf()->GetName()) + "_hesse";
+    if (mc->GetWS()->pdf(hessePdfName))
+    {
+      spdlog::info("Optimize initial values of variables using Hesse pdf");
+      minimizeHessePdf(mc->GetWS()->pdf(hessePdfName));
+    }
+    else
+    {
+      spdlog::error("Required variable initial value optimization cannot be performed as the Hesse pdf is missing. Use current values in workspace");
+      _fitHesse = false;
+    }
+  }
+
   // -----------------------------------------------------------------------------------------------------
   setBinnedLHAttr(mc);
   if (_GKIntegrator)
@@ -273,7 +291,10 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
   {
     spdlog::info("Starting fit with HESSE...");
     _status += minim.hesse();
-    minim.save("hesse", "")->Print();
+    std::unique_ptr<RooFitResult> res_hesse(minim.save("hesse", ""));
+    res_hesse->Print();
+    if (_saveHesse)
+      createMultiGaus(mc, res_hesse.get());
   }
 
   // Copied from RooAbsPdf::fitTo()
@@ -281,10 +302,10 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
   {
     spdlog::info("Evaluating SumW2 error...");
     // Make list of RooNLLVar components of FCN
-    RooArgSet *comps = nll->getComponents();
-    vector<RooNLLVar *> nllComponents;
+    std::unique_ptr<RooArgSet> comps(nll->getComponents());
+    std::vector<RooNLLVar *> nllComponents;
     nllComponents.reserve(comps->getSize());
-    TIterator *citer = comps->createIterator();
+    std::unique_ptr<TIterator> citer(comps->createIterator());
     RooAbsArg *arg;
     while ((arg = (RooAbsArg *)citer->Next()))
     {
@@ -293,18 +314,16 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
         continue;
       nllComponents.push_back(nllComp);
     }
-    delete citer;
-    delete comps;
 
     // Calculated corrected errors for weighted likelihood fits
-    RooFitResult *rw = minim.save();
+    std::unique_ptr<RooFitResult> rw(minim.save());
     for (vector<RooNLLVar *>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it)
     {
       (*it)->applyWeightSquared(kTRUE);
     }
     spdlog::info("Calculating sum-of-weights-squared correction matrix for covariance matrix");
     minim.hesse();
-    RooFitResult *rw2 = minim.save();
+    std::unique_ptr<RooFitResult> rw2(minim.save());
     for (vector<RooNLLVar *>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it)
     {
       (*it)->applyWeightSquared(kFALSE);
@@ -333,9 +352,6 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
       // Propagate corrected errors to parameters objects
       minim.applyCovMatrix(matC);
     }
-
-    delete rw;
-    delete rw2;
   }
 
   if (_useMINOS > 0)
@@ -434,4 +450,55 @@ void fitTool::setStorageLevel(int level)
   ROOT::Math::IOptions *opt = &ROOT::Math::MinimizerOptions::Default(_minAlgo);
   opt->SetValue("StorageLevel", level);
   ROOT::Math::MinimizerOptions::SetDefaultExtraOptions(opt);
+}
+
+void fitTool::setSaveHesse(bool flag)
+{
+  _saveHesse = flag;
+
+  // Sanity checks
+  if (_saveHesse)
+  {
+    if (_outputFile == "")
+      auxUtils::alertAndAbort("Request saving Hesse pdf in output file while output file name is not provided");
+
+    if(!_saveWS)
+    {
+      spdlog::warn("Request saving Hesse pdf in output file. Enable workspace saving");
+      _saveWS = true;
+    }
+
+    if(!_useHESSE)
+    {
+      spdlog::warn("Request saving Hesse pdf in output file. Enable hesse algorithm");
+      _useHESSE = true;
+    }
+  }
+}
+
+void fitTool::createMultiGaus(ModelConfig *mc, RooFitResult *res)
+{
+  TString pdfName = TString(mc->GetPdf()->GetName()) + "_hesse";
+  std::unique_ptr<RooAbsPdf> gaus(res->createHessePdf(res->floatParsFinal()));
+  gaus->SetName(pdfName);
+  mc->GetWS()->import(*gaus);
+  spdlog::info("Hesse pdf {} saved in workspace {}", pdfName.Data(), mc->GetWS()->GetName());
+}
+
+double fitTool::minimizeHessePdf(RooAbsPdf *pdf)
+{
+  RooFormulaVar nll("nll", "-log(@0)", RooArgList(*pdf));
+
+  RooMinimizer minim(nll);
+  minim.setErrorLevel(0.5);
+  minim.setStrategy(1);
+  minim.setPrintLevel(0);
+  minim.setProfile();
+  minim.setEps(1e-3);
+  minim.setOffsetting(0);
+  minim.optimizeConst(2);
+  minim.setMinimizerType("Minuit2");
+  minim.minimize("Minuit2", "Migrad");
+
+  return 2*nll.getVal();
 }

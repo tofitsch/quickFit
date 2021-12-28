@@ -18,6 +18,7 @@ public:
   static void randomizeSet(RooAbsPdf* pdf, RooArgSet* globs, int seed=0);
   static RooRealVar* setupPOI(ModelConfig *mc, const std::string _poiStr, RooArgSet* fitPOIs, bool mustFloat=false);
   static void fixNP(ModelConfig *mc, const std::string _fixNPStr);
+  static void fixAtt(ModelConfig *mc, const std::string _fixAttStr);
   static void setExtConstr(RooWorkspace *ws, const std::string _externalConstraint, RooArgSet* externalConstrSet);
   static void loadSnapshot(RooWorkspace *ws, const std::string _snapshot);
 };

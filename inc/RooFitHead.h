@@ -48,5 +48,6 @@
 #include <RooNumIntConfig.h>
 #include <RooUniform.h>
 #include <RooBinning.h>
+#include <RooFormulaVar.h>
 
 #endif

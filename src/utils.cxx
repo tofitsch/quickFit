@@ -196,12 +196,25 @@ void utils::loadSnapshot(RooWorkspace *ws, const std::string _snapshot)
 
 void utils::fixNP(ModelConfig *mc, const std::string _fixNPStr)
 {
-  spdlog::info("Fixing nuisance parameters:");
+  spdlog::info("Fixing nuisance parameters {}:", _fixNPStr.c_str());
   std::vector<std::string> fixNPStrs = auxUtils::Tokenize(_fixNPStr, ",");
   for (unsigned int inp(0); inp < fixNPStrs.size(); inp++)
   {
     RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName(fixNPStrs[inp].c_str());
     for (RooLinkedListIter it = fixNPs->iterator(); RooRealVar *NP = dynamic_cast<RooRealVar *>(it.Next());)
+    {
+      spdlog::info("---> Fixing nuisance parameter {} to value {}", NP->GetName(), NP->getVal());
+      NP->setConstant(kTRUE);
+    }
+  }
+}
+
+void utils::fixAtt(ModelConfig *mc, const std::string _fixAttStr)
+{
+  spdlog::info("Fixing nuisance parameters with attribute {}:", _fixAttStr.c_str());
+  for (RooLinkedListIter it = mc->GetNuisanceParameters()->iterator(); RooRealVar *NP = dynamic_cast<RooRealVar *>(it.Next());)
+  {
+    if (NP->getAttribute(_fixAttStr.c_str()))
     {
       spdlog::info("---> Fixing nuisance parameter {} to value {}", NP->GetName(), NP->getVal());
       NP->setConstant(kTRUE);
