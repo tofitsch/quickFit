@@ -1,6 +1,6 @@
 ##################################################################################################
 # Package: quickFit ##############################################################################
-cmake_minimum_required( VERSION 2.8 )
+cmake_minimum_required( VERSION 3.1 )
 
 # Declare the package name:
 project( quickFit )
@@ -31,7 +31,7 @@ find_package( Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
 
 # require RooFitExtensions
-find_package(RooFitExtensions REQUIRED CONFIG PATHS $ENV{PWD}/cmake)
+find_package(RooFitExtensions REQUIRED CONFIG PATHS ${PROJECT_SOURCE_DIR}/cmake)
 include_directories(${RooFitExtensions_INCLUDE_DIRS})
 link_directories(${RooFitExtensions_LIBRARY_DIRS})
 
