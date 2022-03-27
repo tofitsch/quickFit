@@ -48,9 +48,6 @@
 #include <RooNumIntConfig.h>
 #include <RooUniform.h>
 #include <RooBinning.h>
-
-/* Standard ATLAS custom classes */
-#include "FlexibleInterpVarMkII.h"
-#include "HggMG5aMCNLOLineShapePdf.h"
+#include <RooFormulaVar.h>
 
 #endif

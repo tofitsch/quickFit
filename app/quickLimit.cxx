@@ -7,7 +7,8 @@
 #include "limitTool.h"
 #include "auxUtils.h"
 
-std::string _ssname = "ucmles";
+#include "spdlog/spdlog.h"
+
 std::string _outputFile = "";
 std::string _inputFile = "";
 std::string _minAlgo  = "Minuit2";
@@ -25,9 +26,6 @@ std::string _asimovDataName = "";
 bool _saveWS = false;
 bool _saveErrors = false;
 bool _checkWS = false;
-bool _useHESSE = false;
-int _useMINOS = 0;
-bool _useSIMPLEX = false;
 bool _nllOffset = true;
 bool _fixStarCache = false;
 float _minTolerance = 0.001;
@@ -42,11 +40,15 @@ bool _doBlind = false;
 bool _GKIntegrator = false;
 bool _useBatch = false;
 float _samplingRelTol = -1.;
+int _testStatMode = 1; // 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive
+bool _doExp = true;
+bool _doObs = true;
 
 int main( int argc, char** argv )
 {
+  spdlog::set_pattern("[%Y-%m-%d %H:%M:%S] [thread %t] [%^%l%$] \t %v");
   namespace po = boost::program_options;
-  po::options_description desc( "quickFit options" );
+  po::options_description desc( "quickLimit options" );
   desc.add_options()
     // IO Options 
     ( "inputFile,f",   po::value<std::string>(&_inputFile),  "Specify the input TFile (REQUIRED)" )
@@ -61,20 +63,14 @@ int main( int argc, char** argv )
       "Name of the model config" )
     ( "snapshot,s",    po::value<std::string>(&_snapshot)->default_value(_snapshot), 
       "Load snapshot from workspace" )
-    ( "ssname,k",      po::value<std::string>(&_ssname)->default_value(_ssname), 
-      "Name of snapshot to save to output workspace" )
+    ( "asimovDataName,a",      po::value<std::string>(&_asimovDataName)->default_value(_asimovDataName), 
+      "Name of backgrond-only Asimov dataset to be used in limit setting. PLEASE MAKE SURE SNAPSHOTS 'conditionalNuis_0' AND 'conditionalGlobs_0' ARE SAVED IN WORKSPACE!!!" )
     // Model Options
     ( "poi,p",         po::value<std::string>(&_poiStr),     "Specify POIs to be used in fit" )
 
     ( "fixNP,n",       po::value<std::string>(&_fixNPStr),   "Specify NPs to be used in fit" )
 
     // Fit Options
-    ( "simplex",       po::value<bool>(&_useSIMPLEX)->default_value(_useSIMPLEX),
-      "Estimate central values with SIMPLEX" )
-    ( "hesse",         po::value<bool>(&_useHESSE)->default_value(_useHESSE),
-      "Estimate errors with HESSE after fit" )
-    ( "minos",         po::value<int>(&_useMINOS)->default_value(_useMINOS),
-      "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs)" )
     ( "nllOffset",     po::value<bool>(&_nllOffset)->default_value(_nllOffset),         
       "Set NLL offset" )
     ( "numCPU",      po::value<int>(&_nCPU)->default_value(_nCPU),
@@ -92,6 +88,7 @@ int main( int argc, char** argv )
       "Name of external constraint pdf to be included in the fit. If there are multiple of them, use comma to separate." )
     ( "saveErrors",    po::value<bool>(&_saveErrors)->default_value(_saveErrors),
       "Save errors in the TTree" )
+    
     // Other
     ( "help,h",          "Print help message")
 
@@ -109,6 +106,12 @@ int main( int argc, char** argv )
       "Run blinded (expect only) limit." )
     ( "GKIntegrator",  po::value<bool>(&_GKIntegrator)->default_value(_GKIntegrator),
       "Use Gauss Kronrod Integrator." )
+    ( "doExp",  po::value<bool>(&_doExp)->default_value(_doExp),
+      "Derive expected limit." )
+    ( "doObs",  po::value<bool>(&_doObs)->default_value(_doObs),
+      "Derive observed limit." )
+    ( "testStatMode",  po::value<int>(&_testStatMode)->default_value(_testStatMode),
+      "Test statistic mode. 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive" )      
     #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
     ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
                          "If using vectorize computation on CPU." )
@@ -119,30 +122,29 @@ int main( int argc, char** argv )
 
   po::variables_map vm;
   try
-    {
-      po::store( po::command_line_parser( argc, argv ).options( desc ).run(), vm );
-      po::notify( vm );
-    }
-  catch ( std::exception& ex )
-    {
-      std::cerr << "Invalid options: " << ex.what() << std::endl;
-      std::cout << "Invalid options: " << ex.what() << std::endl;
-      std::cout << "Use manager --help to get a list of all the allowed options"  << std::endl;
-      return 999;
-    }
-  catch ( ... )
-    {
-      std::cerr << "Unidentified error parsing options." << std::endl;
-      return 1000;
-    }
+  {
+    po::store(po::command_line_parser(argc, argv).options(desc).run(), vm);
+    po::notify(vm);
+  }
+  catch (std::exception &ex)
+  {
+    spdlog::error("Invalid options: {}", ex.what());
+    spdlog::error("Use '{} --help' to get a list of all the allowed options", argv[0]);
+    return 999;
+  }
+  catch (...)
+  {
+    spdlog::error("Unidentified error parsing options...");
+    return 1000;
+  }
 
   // if help, print help
-  if ( !vm.count("inputFile") || !vm.count("outputFile") || vm.count( "help" ) )
-    {
-      std::cout << "Usage: "<<argv[0]<<" [options]\n";
-      std::cout << desc;
-      return 0;
-    }
+  if (!vm.count("inputFile") || !vm.count("outputFile") || vm.count("help"))
+  {
+    spdlog::info("Usage: {} [options]", argv[0]);
+    std::cout << desc;
+    return 0;
+  }
 
   RooMsgService::instance().getStream(1).removeTopic(RooFit::NumIntegration) ;
   RooMsgService::instance().getStream(1).removeTopic(RooFit::Fitting) ;
@@ -152,27 +154,31 @@ int main( int argc, char** argv )
   RooMsgService::instance().setGlobalKillBelow(RooFit::ERROR);
 
   // Get workspace, model, and data from file
-  TFile *tf = TFile::Open( (TString) _inputFile );
-  if (not tf->IsOpen()) {
-    std::cout << "Error: TFile \'" << _inputFile << "\' was not found." << endl;
+  TFile *tf = TFile::Open(_inputFile.c_str());
+  if (not tf->IsOpen())
+  {
+    spdlog::error("TFile '{}' was not found...", _inputFile.c_str());
     return 1;
   }
 
-  RooWorkspace *ws = (RooWorkspace*)tf->Get( (TString) _wsName );
-  if (ws == nullptr) {
-    std::cout << "Error: Workspace \'" << _wsName << "\' does not exist in the TFile." << endl;
+  RooWorkspace *ws = (RooWorkspace *)tf->Get(_wsName.c_str());
+  if (ws == nullptr)
+  {
+    spdlog::error("Workspace '{}' does not exist in the TFile...", _wsName.c_str());
     return 1;
   }
-  
-  RooStats::ModelConfig *mc = (RooStats::ModelConfig*)ws->obj( (TString) _mcName );
-  if (mc == nullptr) {
-    std::cout << "Error: ModelConfig \'" << _mcName << "\' does not exist in workspace." << endl;
+
+  RooStats::ModelConfig *mc = (RooStats::ModelConfig *)ws->obj(_mcName.c_str());
+  if (mc == nullptr)
+  {
+    spdlog::error("ModelConfig '{}' does not exist in workspace...", _mcName.c_str());
     return 1;
   }
-  
-  RooDataSet *data = (RooDataSet*)ws->data( (TString) _dataName );
-  if (data == nullptr) {
-    std::cout << "Error: Dataset \'" << _dataName << "\' does not exist in workspace." << endl;
+
+  RooDataSet *data = (RooDataSet *)ws->data(_dataName.c_str());
+  if (data == nullptr)
+  {
+    spdlog::error("Dataset '{}' does not exist in workspace.", _dataName.c_str());
     return 1;
   }
 
@@ -189,32 +195,19 @@ int main( int argc, char** argv )
   RooStats::SetAllConstant( *mc->GetParametersOfInterest(), true );
 
   // Fix nuisance narameters
-  if ( vm.count("fixNP") ) {
-    cout << endl << "Fixing nuisance parameters : " << endl;
-    std::vector<std::string> fixNPStrs = auxUtils::Tokenize( _fixNPStr, "," );
-    for( unsigned int inp(0); inp < fixNPStrs.size(); inp++ ) {
-      RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName( (TString) fixNPStrs[inp]);
-      for (RooLinkedListIter it = fixNPs->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
-        cout << "   Fixing nuisance parameter " << NP->GetName() << " to value " << NP->getVal() << endl;
-        NP->setConstant( kTRUE );
-      }
-    }
-  }
+  if (vm.count("fixNP"))
+    utils::fixNP(mc, _fixNPStr);
 
   // Set external PDF (should be save in the same workspace)
   RooArgSet externalConstrSet;
-  if ( vm.count("externalConstraint") ) {
-    std::vector<std::string> externalConstrStrs = auxUtils::Tokenize( _externalConstraint, "," );
-    for ( auto externalConstrName : externalConstrStrs )
-      if ( ws->pdf(externalConstrName.c_str()) ) externalConstrSet.add(*ws->pdf(externalConstrName.c_str()));
-      else cout << auxUtils::FAIL << "External constraint " << externalConstrName << " not in workspace. Skipping." << auxUtils::ENDC <<endl;
-  }
-  
+  if (vm.count("externalConstraint"))
+    utils::setExtConstr(ws, _externalConstraint, &externalConstrSet);
+
   // Prepare parameters of interest
   RooArgSet fitPOIs;
   RooRealVar *firstPOI=utils::setupPOI(mc, _poiStr, &fitPOIs, true);
   
-  cout<<endl<<"Summary of POI setup in the likelihood model"<<endl;
+  spdlog::info("Summary of POI setup in the likelihood model:");
   fitPOIs.Print("v");
 
   // Setup fitter. No output
@@ -235,17 +228,34 @@ int main( int argc, char** argv )
   fitter->setSamplingRelTol( _samplingRelTol );
   #endif
   
+  // Sanity checks on model 
+  if (_checkWS) {
+    spdlog::info("Performing sanity checks on model...");
+    bool validModel = fitter->checkModel( *mc, true );
+    spdlog::info("Sanity checks on the model: {}", (validModel ? "OK" : "FAIL"));
+  }
+
   // Set fit options
   limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, _initial_guess);
   limitCalculator->setBetterBands(_betterBands);
+  limitCalculator->setTestStatisticMode(_testStatMode);
+  limitCalculator->setDoExp(_doExp);
+  limitCalculator->setDoObs(_doObs);
   limitCalculator->setBlind(_doBlind);
+  
   // Fitting 
   TStopwatch timer;
-  cout << endl << "Starting limit setting..." << endl;
+  spdlog::info("Starting limit setting...");
+  if (_asimovDataName != "" && (!ws->loadSnapshot("conditionalNuis_0") || !ws->loadSnapshot("conditionalGlobs_0")))
+  {
+    spdlog::error("When using user-defined background-only Asimov data, snapshots 'conditionalNuis_0' and 'conditionalGlobs_0' must be provied...");
+    return 1;
+  }
   limitCalculator->runAsymptoticsCLs(_outputFile, _asimovDataName.c_str()); // Perform fit
   timer.Stop();
   double t_cpu_ = timer.CpuTime()/60.;
   double t_real_ = timer.RealTime()/60.;
-  printf("\nAll fits done in %.2f min (cpu), %.2f min (real)\n", t_cpu_, t_real_);
+  spdlog::info("All fits done in {} min (cpu), {} min (real)", t_cpu_, t_real_);
+  tf->Close();
   return 0;
 }
