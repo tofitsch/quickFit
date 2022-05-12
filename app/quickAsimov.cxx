@@ -14,7 +14,7 @@ std::string _dataName = "combData";
 std::string _wsName = "combWS";
 std::string _mcName = "ModelConfig";
 
-bool _checkWS = true;
+bool _checkWS = false;
 bool _nllOffset = true;
 bool _fixStarCache = false;
 float _minTolerance = 0.001;
