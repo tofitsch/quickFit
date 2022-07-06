@@ -74,8 +74,8 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   setMu(expMu);
   map_muhat[asimov_0_nll] = expMu;
   saveSnapshot(asimov_0_nll, expMu);
-  w->loadSnapshot("conditionalNuis" + getMuStr(expMu));
-  w->loadSnapshot("conditionalGlobs" + getMuStr(expMu));
+  w->loadSnapshot(("conditionalNuis" + getMuStr(expMu)).c_str());
+  w->loadSnapshot(("conditionalGlobs" + getMuStr(expMu)).c_str());
   map_nll_muhat[asimov_0_nll] = asimov_0_nll->getVal();
 
   target_CLs = 1 - CL;
@@ -126,7 +126,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
       spdlog::info("Found N * sigma = {} * {}", N, sigma);
 
       string muStr, muStrPr;
-      w->loadSnapshot("conditionalGlobs" + getMuStr(expMu));
+      w->loadSnapshot(("conditionalGlobs" + getMuStr(expMu)).c_str());
       double pr_val = NtimesSigma;
       if (N < 0 && profileNegativeAtZero)
         pr_val = 0;
@@ -170,7 +170,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
     target_CLs = init_targetCLs;
   }
 
-  w->loadSnapshot("conditionalNuis" + getMuStr(expMu));
+  w->loadSnapshot(("conditionalNuis" + getMuStr(expMu)).c_str());
   double obs_limit = doObs ? getLimit(obs_nll, med_limit) : 0;
   int obs_status = global_status;
 
