@@ -48,31 +48,6 @@
 #include <RooNumIntConfig.h>
 #include <RooUniform.h>
 #include <RooBinning.h>
-
-/* Standard ATLAS custom classes */
-#include "FlexibleInterpVarExt.h"
-#include "FlexibleInterpVarMkII.h"
-#include "HggMG5aMCNLOLineShapePdf.h"
-#include "HggBernstein.h"
-
-#include "RooFitExtensions/RooTwoSidedCBShape.h"
-#include "RooFitExtensions/RooStarMomentMorph.h"
-#include "RooFitExtensions/RooParamKeysPdf.h"
-#include "RooFitExtensions/RooParamKeysPdfDev.h"
-#include "RooFitExtensions/RooParamHistPdf.h"
-#include "RooFitExtensions/RooMCHistConstraint.h"
-#include "RooFitExtensions/RooExpandedHistPdf.h"
-#include "RooFitExtensions/RooExpandedDataHist.h"
-#include "RooFitExtensions/RooBSpline.h"
-#include "RooFitExtensions/RooBSplineBases.h"
-#include "RooFitExtensions/RooAbsListContainer.h"
-#include "RooFitExtensions/Roo2DMomentMorphFunction.h"
-#include "RooFitExtensions/Roo1DMomentMorphFunction.h"
-#include "RooFitExtensions/PearsonTypeIV.h"
-#include "RooFitExtensions/AsymmBreitWigner.h"
-#include "RooFitExtensions/ABWxGWithGamma.h"
-#include "RooFitExtensions/ABWxG_VBF.h"
-#include "RooFitExtensions/ABWxG.h"
-#include "RooFitExtensions/RooEmpXHistShape.h"
+#include <RooFormulaVar.h>
 
 #endif

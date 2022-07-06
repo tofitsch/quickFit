@@ -13,7 +13,7 @@ using namespace std;
 using namespace RooFit;
 using namespace RooStats;
 
-class asimovTool : public TObject{
+class asimovTool{
 private:
   vector<TString> _asimovNames, _asimovSetups, _asimovProfiles;
   vector<TString> _SnapshotsAll, _SnapshotsNuis, _SnapshotsGlob, _SnapshotsPOI, _Snapshots;
@@ -39,7 +39,6 @@ public:
   void setRange(TString rangeName){_rangeName=rangeName;}
   void matchGlob(ModelConfig *mc);
   void resetNuis(ModelConfig *mc);
-  ClassDef(asimovTool,2);
 };
 
 #endif

@@ -1,16 +1,17 @@
 ##################################################################################################
 # Package: quickFit ##############################################################################
-cmake_minimum_required( VERSION 2.8 )
+cmake_minimum_required( VERSION 3.1 )
 
 # Declare the package name:
 project( quickFit )
 
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
-set(CMAKE_INSTALL_LIBDIR ${PROJECT_SOURCE_DIR}/lib)
-set(TARGET_INSTALL_AREA ${PROJECT_SOURCE_DIR})
-set(SHARED_INSTALL_AREA ${PROJECT_SOURCE_DIR}/lib)
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+  set(CMAKE_INSTALL_PREFIX ${PROJECT_SOURCE_DIR} CACHE PATH "..." FORCE)
+endif()
+set(CMAKE_INSTALL_LIBDIR ${CMAKE_INSTALL_PREFIX}/lib)
 
 file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
@@ -30,8 +31,7 @@ find_package( Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
 
 # require RooFitExtensions
-list(APPEND CMAKE_PREFIX_PATH $ENV{RooFitExtensions_DIR})
-find_package(RooFitExtensions REQUIRED CONFIG)
+find_package(RooFitExtensions REQUIRED CONFIG PATHS ${PROJECT_SOURCE_DIR}/cmake)
 include_directories(${RooFitExtensions_INCLUDE_DIRS})
 link_directories(${RooFitExtensions_LIBRARY_DIRS})
 
@@ -46,7 +46,7 @@ file(GLOB srcPaths src/*)
 
 foreach (_incPath ${incPaths})
 	get_filename_component(_incName ${_incPath} NAME)
-    	if(NOT ${_incName} MATCHES "LinkDef.h")
+    	if(NOT ${_incName} MATCHES "LinkDef.h" AND NOT ${_incName} MATCHES "spdlog")
     	       list(APPEND quickFitHeaders ${_incName})
 	endif()
 endforeach()
@@ -82,4 +82,3 @@ endforeach()
 
 install(TARGETS ${quickApp} DESTINATION bin)
 install(TARGETS quick LIBRARY DESTINATION lib)
-install(FILES ${PROJECT_SOURCE_DIR}/lib/libquick_rdict.pcm ${PROJECT_SOURCE_DIR}/lib/libquick.rootmap DESTINATION lib)

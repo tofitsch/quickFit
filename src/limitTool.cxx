@@ -318,6 +318,7 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
     muhat = map_muhat[nll];
   }
 
+
   if (muhat < 0.1 || initial_guess != expMu)
     setMu(initial_guess);
   double qmu, qmuA;

@@ -14,7 +14,7 @@ std::string _dataName = "combData";
 std::string _wsName = "combWS";
 std::string _mcName = "ModelConfig";
 
-bool _checkWS = true;
+bool _checkWS = false;
 bool _nllOffset = true;
 bool _fixStarCache = false;
 float _minTolerance = 0.001;
@@ -22,6 +22,8 @@ int _minStrategy = 1;
 int _optConst = 2;
 int _printLevel = 2;
 int _nCPU = 1;
+bool _useBatch = false;
+float _samplingRelTol = -1.;
 
 string OKGREEN = "\033[92m";
 string FAIL = "\033[91m";
@@ -59,6 +61,12 @@ int main( int argc, char** argv )
                          "Perform sanity checks on workspace before fit." )
     ( "fixStarCache",  po::value<bool>(&_fixStarCache)->default_value(_fixStarCache),
                          "Fix cache in RooStarMomentMorph." )
+    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+    ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
+                         "If using vectorize computation on CPU." )
+    ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
+                         "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
+    #endif
     ;
 
   po::variables_map vm;
@@ -110,19 +118,19 @@ int main( int argc, char** argv )
   TFile *tf = TFile::Open( inputFileName );
   if (not tf->IsOpen()) {
     std::cout << "Error: TFile \'" << _inputFile << "\' was not found." << endl;
-    return 0;
+    return 1;
   }
 
   RooWorkspace *ws = (RooWorkspace*)tf->Get( (TString) _wsName );
   if (ws == nullptr) {
     std::cout << "Error: Workspace \'" << _wsName << "\' does not exist in the TFile." << endl;
-    return 0;
+    return 1;
   }
   
   RooStats::ModelConfig *mc = (RooStats::ModelConfig*)ws->obj( (TString) _mcName );
   if (mc == nullptr) {
     std::cout << "Error: ModelConfig \'" << _mcName << "\' does not exist in workspace." << endl;
-    return 0;
+    return 1;
   }
 
   // Give you a change to re-define POI list
@@ -147,7 +155,7 @@ int main( int argc, char** argv )
   RooAbsData *data = ws->data( (TString) _dataName );
   if (data == nullptr) {
     std::cout << "Error: Dataset \'" << _dataName << "\' does not exist in workspace." << endl;
-    return 0;
+    return 1;
   }
 
   // Setup fitter. No output
@@ -160,6 +168,10 @@ int main( int argc, char** argv )
   fitter->setPrintLevel( _printLevel );
   fitter->setNCPU( _nCPU );
   fitter->setFixStarCache( _fixStarCache );
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+  fitter->setBatchMode( _useBatch );
+  fitter->setSamplingRelTol( _samplingRelTol );
+  #endif
   
   // Sanity checks on model 
   if (_checkWS) {
@@ -192,5 +204,5 @@ int main( int argc, char** argv )
   ws->writeToFile(outputFileName);
 
   cout<<"Workspace saved at "<<outputFileName<<endl;
-  return 1;
+  return 0;
 }
