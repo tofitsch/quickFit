@@ -32,6 +32,7 @@ limitTool::limitTool(RooWorkspace *w_, ModelConfig *mc_, RooDataSet *data_, fitT
   direction = 1;
   global_status = 0;
   target_CLs = 0.05;
+  expMu = 0;
 
   w = w_;
   mc = mc_;
@@ -63,7 +64,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   global_status = 0;
   RooDataSet *asimovData_0 = (RooDataSet *)w->data(asimovDataName);
   if (!asimovData_0)
-    asimovData_0 = makeAsimovData(conditionalExpected, obs_nll, 0);
+    asimovData_0 = makeAsimovData(conditionalExpected, obs_nll, expMu);
 
   int asimov0_status = global_status;
 
