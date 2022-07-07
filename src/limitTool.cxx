@@ -322,7 +322,7 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
   if (muhat < 0.1 || initial_guess != expMu)
     setMu(initial_guess);
   double qmu, qmuA;
-  double sigma_guess = getSigma(asimov_0_nll, _firstPOI->getVal(), expMu, qmu);
+  double sigma_guess = getSigma(asimov_0_nll, _firstPOI->getVal(), 0, qmu);
   double sigma_b = sigma_guess;
   double mu_guess = findCrossing(sigma_guess, sigma_b, muhat);
   double pmu = calcPmu(qmu, sigma_b, mu_guess);
