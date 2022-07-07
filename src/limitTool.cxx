@@ -69,13 +69,13 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   int asimov0_status = global_status;
 
   asimov_0_nll = createNLL(asimovData_0); //(RooNLLVar*)pdf->createNLL(*asimovData_0);
-  map_snapshots[asimov_0_nll] = "conditionalGlobs" + getMuStr(expMu);
+  map_snapshots[asimov_0_nll] = "conditionalGlobs_0";
   map_data_nll[asimovData_0] = asimov_0_nll;
-  setMu(expMu);
-  map_muhat[asimov_0_nll] = expMu;
-  saveSnapshot(asimov_0_nll, expMu);
-  w->loadSnapshot(("conditionalNuis" + getMuStr(expMu)).c_str());
-  w->loadSnapshot(("conditionalGlobs" + getMuStr(expMu)).c_str());
+  setMu(0);
+  map_muhat[asimov_0_nll] = 0;
+  saveSnapshot(asimov_0_nll, 0);
+  w->loadSnapshot("conditionalNuis_0");
+  w->loadSnapshot("conditionalGlobs_0");
   map_nll_muhat[asimov_0_nll] = asimov_0_nll->getVal();
 
   target_CLs = 1 - CL;
@@ -126,7 +126,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
       spdlog::info("Found N * sigma = {} * {}", N, sigma);
 
       string muStr, muStrPr;
-      w->loadSnapshot(("conditionalGlobs" + getMuStr(expMu)).c_str());
+      w->loadSnapshot("conditionalGlobs_0");
       double pr_val = NtimesSigma;
       if (N < 0 && profileNegativeAtZero)
         pr_val = 0;
@@ -170,7 +170,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
     target_CLs = init_targetCLs;
   }
 
-  w->loadSnapshot(("conditionalNuis" + getMuStr(expMu)).c_str());
+  w->loadSnapshot("conditionalNuis_0");
   double obs_limit = doObs ? getLimit(obs_nll, med_limit) : 0;
   int obs_status = global_status;
 
@@ -293,7 +293,7 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
 
   if (nll == asimov_0_nll)
   {
-    setMu(expMu);
+    setMu(0);
     _firstPOI->setConstant(1);
   }
 
@@ -318,11 +318,10 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
     muhat = map_muhat[nll];
   }
 
-
   if (muhat < 0.1 || initial_guess != 0)
     setMu(initial_guess);
   double qmu, qmuA;
-  double sigma_guess = getSigma(asimov_0_nll, _firstPOI->getVal(), expMu, qmu);
+  double sigma_guess = getSigma(asimov_0_nll, _firstPOI->getVal(), 0, qmu);
   double sigma_b = sigma_guess;
   double mu_guess = findCrossing(sigma_guess, sigma_b, muhat);
   double pmu = calcPmu(qmu, sigma_b, mu_guess);
@@ -377,7 +376,7 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
       else
         loadSnapshot(asimov_0_nll, mu_pre);
 
-      sigma_b = getSigma(asimov_0_nll, mu_guess, expMu, qmuA);
+      sigma_b = getSigma(asimov_0_nll, mu_guess, 0, qmuA);
       saveSnapshot(asimov_0_nll, mu_guess);
     }
     else
@@ -1160,11 +1159,4 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
   w->loadSnapshot("nominalGlobs");
 
   return asimovData;
-}
-
-const string limitTool::getMuStr(const double &mu_val){
-  stringstream muStrProf;
-  muStrProf << setprecision(5);
-  muStrProf << "_" << mu_val;
-  return muStrProf.str();
 }

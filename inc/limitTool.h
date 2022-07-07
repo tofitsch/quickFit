@@ -195,14 +195,13 @@ public:
   int minimize(RooNLLVar* nll);
   void setDoExp(bool flag) { doExp = flag; }
   void setDoObs(bool flag) { doObs = flag; }
-  void setExpMu(double value){ expMu = value; if (_initial_guess == expMu) _initial_guess = _initial_guess + 0.1;}
+  void setExpMu(double value){ expMu = value; }
 
   void unfoldConstraints(RooArgSet &initial, RooArgSet &final, RooArgSet &obs, RooArgSet &nuis, int &counter);
   RooDataSet *makeAsimovData(bool doConditional, RooNLLVar *conditioning_nll, double mu_val, string *mu_str = NULL, string *mu_prof_str = NULL, double mu_val_profile = -999, bool doFit = true);
   void setBetterBands(bool flag) { betterBands = flag; }
   void setTestStatisticMode(int mode) { doTilde = mode; }
   void setBlind(bool flag){doBlind=flag; conditionalExpected = 1 && !doBlind; doObs = 1 && !doBlind; }
-  const string getMuStr(const double &mu_val);
 };
 
 #endif
