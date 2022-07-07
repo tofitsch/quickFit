@@ -43,7 +43,6 @@ float _samplingRelTol = -1.;
 int _testStatMode = 1; // 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive
 bool _doExp = true;
 bool _doObs = true;
-double _expMu = 0;
 
 int main( int argc, char** argv )
 {
@@ -66,8 +65,6 @@ int main( int argc, char** argv )
       "Load snapshot from workspace" )
     ( "asimovDataName,a",      po::value<std::string>(&_asimovDataName)->default_value(_asimovDataName), 
       "Name of backgrond-only Asimov dataset to be used in limit setting. PLEASE MAKE SURE SNAPSHOTS 'conditionalNuis_0' AND 'conditionalGlobs_0' ARE SAVED IN WORKSPACE!!!" )
-    ( "expMu",      po::value<double>(&_expMu)->default_value(_expMu), 
-      "Expected signal strengh value to be used for Asimov generation" )
     // Model Options
     ( "poi,p",         po::value<std::string>(&_poiStr),     "Specify POIs to be used in fit" )
 
@@ -245,7 +242,6 @@ int main( int argc, char** argv )
   limitCalculator->setDoExp(_doExp);
   limitCalculator->setDoObs(_doObs);
   limitCalculator->setBlind(_doBlind);
-  limitCalculator->setExpMu(_expMu);
   
   // Fitting 
   TStopwatch timer;

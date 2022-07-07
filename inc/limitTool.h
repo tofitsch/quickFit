@@ -148,7 +148,6 @@ private:
   bool usePredictiveFit;    // experimental, extrapolate best fit nuisance parameters based on previous fit results
   bool extrapolateSigma;    // experimantal, extrapolate sigma based on previous fits
   int maxRetries;           // number of minimize(fcn) retries before giving up
-  double expMu;
 
   // don't touch!
   std::map<RooNLLVar *, double> map_nll_muhat;
@@ -195,7 +194,6 @@ public:
   int minimize(RooNLLVar* nll);
   void setDoExp(bool flag) { doExp = flag; }
   void setDoObs(bool flag) { doObs = flag; }
-  void setExpMu(double value){ expMu = value; }
 
   void unfoldConstraints(RooArgSet &initial, RooArgSet &final, RooArgSet &obs, RooArgSet &nuis, int &counter);
   RooDataSet *makeAsimovData(bool doConditional, RooNLLVar *conditioning_nll, double mu_val, string *mu_str = NULL, string *mu_prof_str = NULL, double mu_val_profile = -999, bool doFit = true);
