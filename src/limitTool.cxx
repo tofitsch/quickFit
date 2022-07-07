@@ -319,10 +319,10 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
   }
 
 
-  if (muhat < 0.1 || initial_guess != expMu)
+  if (muhat < 0.1 || initial_guess != 0)
     setMu(initial_guess);
   double qmu, qmuA;
-  double sigma_guess = getSigma(asimov_0_nll, _firstPOI->getVal(), 0, qmu);
+  double sigma_guess = getSigma(asimov_0_nll, _firstPOI->getVal(), expMu, qmu);
   double sigma_b = sigma_guess;
   double mu_guess = findCrossing(sigma_guess, sigma_b, muhat);
   double pmu = calcPmu(qmu, sigma_b, mu_guess);
@@ -377,7 +377,7 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
       else
         loadSnapshot(asimov_0_nll, mu_pre);
 
-      sigma_b = getSigma(asimov_0_nll, mu_guess, 0, qmuA);
+      sigma_b = getSigma(asimov_0_nll, mu_guess, expMu, qmuA);
       saveSnapshot(asimov_0_nll, mu_guess);
     }
     else
