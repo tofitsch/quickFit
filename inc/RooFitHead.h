@@ -14,7 +14,6 @@
 #include <RooAbsData.h>
 #include <RooAbsRealLValue.h>
 #include <RooAbsPdf.h>
-#include <RooMinuit.h>
 #include <RooCategory.h>
 #include <RooArgSet.h>
 #include <RooDataHist.h>
