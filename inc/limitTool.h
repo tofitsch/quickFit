@@ -108,7 +108,6 @@ NOTE: The script runs significantly faster when compiled
 #include "RooRealVar.h"
 #include "Math/MinimizerOptions.h"
 #include "TStopwatch.h"
-#include "RooMinimizerFcn.h"
 #include "RooMinimizer.h"
 #include "RooCategory.h"
 #include "RooSimultaneous.h"

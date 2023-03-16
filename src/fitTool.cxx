@@ -1,7 +1,5 @@
 #include "fitTool.h"
 
-#include "RooMinimizerExt.h"
-
 #include "spdlog/spdlog.h"
 
 fitTool::fitTool()
@@ -259,7 +257,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data)
 
 void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
 {
-  RooMinimizerExt minim(*nll);
+  RooMinimizer minim(*nll);
   if (_errorLevel > 0)
     minim.setErrorLevel(_errorLevel);
   minim.setStrategy(_minStrat);
@@ -283,7 +281,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
     _status += minim.simplex();
   }
 
-  minim.setMinimizerType(_minAlgo);
+  minim.setMinimizerType(_minAlgo.Data());
   // Perform fit with MIGRAD
   _status += minim.minimize(_minAlgo);
 
@@ -350,7 +348,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
       matC.Similarity(matV);
       // C now contiains V C^-1 V
       // Propagate corrected errors to parameters objects
-      minim.applyCovMatrix(matC);
+      minim.applyCovarianceMatrix(matC);
     }
   }
 
