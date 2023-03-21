@@ -235,3 +235,13 @@ void utils::setExtConstr(RooWorkspace *ws, const std::string _externalConstraint
     else
       spdlog::error("---> External constraint {} not in workspace. Skipping...", externalConstrName.c_str());
 }
+
+void utils::prepareModel(ModelConfig *mc){
+  // Prepare model as expected
+  if(mc->GetGlobalObservables()) RooStats::SetAllConstant(*mc->GetGlobalObservables(), true);    // Fix all global observables
+  else spdlog::warn("ModelConfig does not provide any global observables!");
+  if(mc->GetNuisanceParameters()) RooStats::SetAllConstant(*mc->GetNuisanceParameters(), false);  // Float all nuisance parameters
+  else spdlog::warn("ModelConfig does not provide any nuisance parameters!");
+  if(mc->GetParametersOfInterest()) RooStats::SetAllConstant(*mc->GetParametersOfInterest(), true); // Fix all the POIs
+  else spdlog::warn("ModelConfig does not provide any POI!");
+}

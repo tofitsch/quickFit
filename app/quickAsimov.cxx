@@ -144,10 +144,7 @@ int main( int argc, char** argv )
     }
     mc->SetParametersOfInterest(POISet);
   }
-
-  RooStats::SetAllConstant( *mc->GetGlobalObservables(), true );
-  RooStats::SetAllConstant( *mc->GetNuisanceParameters(), false );
-  RooStats::SetAllConstant( *mc->GetParametersOfInterest(), true );
+  utils::prepareModel(mc);
 
   cout<<"Current values of POIs:"<<endl;
   mc->GetParametersOfInterest()->Print("v");

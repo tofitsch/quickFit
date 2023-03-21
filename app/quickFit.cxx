@@ -202,10 +202,7 @@ int main( int argc, char** argv )
   ws->saveSnapshot("original", everything);
 
   // Prepare model as expected
-  RooStats::SetAllConstant(*mc->GetGlobalObservables(), true);    // Fix all global observables
-  RooStats::SetAllConstant(*mc->GetNuisanceParameters(), false);  // Float all nuisance parameters
-  RooStats::SetAllConstant(*mc->GetParametersOfInterest(), true); // Fix all the POIs
-
+  utils::prepareModel(mc);
   utils::loadSnapshot(ws, _snapshot); // Load snapshot (which may overwrite the fix/float status of NP/GO/POI above, so be careful and make sure you understand the content of the snapshot)
 
   // Fix nuisance narameters
