@@ -194,6 +194,25 @@ void utils::loadSnapshot(RooWorkspace *ws, const std::string _snapshot)
   }
 }
 
+void utils::setupMINOSparams(ModelConfig *mc, const std::string _minosParsStr, RooArgSet *minosParams)
+{
+  spdlog::info("Preparing list parameters for running MINOS over them: {}", _minosParsStr.c_str());
+  RooWorkspace *ws = mc->GetWS();
+  std::vector<std::string> minosParsStrs = auxUtils::Tokenize(_minosParsStr, ",");        
+
+  for (auto parName : minosParsStrs)
+  {
+    // check if variable is in workspace
+    if (not ws->var(parName.c_str()))
+    {
+      spdlog::warn("---> Parameter {} not in workspace. Skipping...", parName.c_str());
+      continue;
+    }
+    // set variable for MINOS fit
+    minosParams->add(*(ws->var(parName.c_str())), true);
+  }
+}
+
 void utils::fixNP(ModelConfig *mc, const std::string _fixNPStr)
 {
   spdlog::info("Fixing nuisance parameters {}:", _fixNPStr.c_str());
