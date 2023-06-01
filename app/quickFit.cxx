@@ -19,6 +19,7 @@ std::string _mcName = "ModelConfig";
 std::string _snapshot = "";
 
 std::string _poiStr = "";
+std::string _minosParsStr = "";
 std::string _fixNPStr = "";
 std::string _fixAttStr = "";
 
@@ -82,7 +83,9 @@ int main( int argc, char** argv )
     ( "hesse",         po::value<bool>(&_useHESSE)->default_value(_useHESSE),
                          "Estimate errors with HESSE after fit" )
     ( "minos",         po::value<int>(&_useMINOS)->default_value(_useMINOS),
-                         "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs)" )
+                         "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs) 4 (your choice in minos_params)" )
+    ( "minos_params",  po::value<std::string>(&_minosParsStr),  
+                         "Specify params to be fitted with MINOS" )                     
     ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
                          "Save fit result" )
     ( "nllOffset",     po::value<bool>(&_nllOffset)->default_value(_nllOffset),         
@@ -160,6 +163,19 @@ int main( int argc, char** argv )
     return 0;
   }
 
+  // handle MINOS different options
+  if (_useMINOS==4 && !vm.count("minos_params"))
+  {
+    spdlog::error("Please provide a list of params where to run MINOS with minos_params");
+    return 999;
+  }
+
+  if (vm.count("minos_params") && _useMINOS!=4)
+  {
+    spdlog::warn("Run MINOS on minos_params list, ignoring the provided minos {} option",  _useMINOS);
+    _useMINOS = 4;
+  }
+
   RooMsgService::instance().getStream(1).removeTopic(RooFit::NumIntegration);
   RooMsgService::instance().getStream(1).removeTopic(RooFit::Fitting);
   RooMsgService::instance().getStream(1).removeTopic(RooFit::Minimization);
@@ -221,6 +237,10 @@ int main( int argc, char** argv )
   // Prepare parameters of interest
   utils::setupPOI(mc, _poiStr, &fitPOIs);
 
+  RooArgSet minosParams;
+  // Prepare parameters for minos fit
+  utils::setupMINOSparams(mc, _minosParsStr, &minosParams);
+
   spdlog::info("Summary of POI setup in the likelihood model");
   fitPOIs.Print("v");
 
@@ -229,6 +249,7 @@ int main( int argc, char** argv )
   fitter->setMinAlgo((TString)_minAlgo);
   fitter->useHESSE(_useHESSE);
   fitter->useMINOS(_useMINOS);
+  fitter->setMINOSparams(&minosParams);
   fitter->useSIMPLEX(_useSIMPLEX);
   fitter->setNLLOffset(_nllOffset);
   fitter->setTolerance(_minTolerance);

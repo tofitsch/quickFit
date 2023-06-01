@@ -19,6 +19,7 @@ fitTool::fitTool()
   _printLevel = 2;
   _useHESSE = false;
   _useMINOS = 0;
+  _minosPars = NULL;
   _useSIMPLEX = false;
   _fixStarCache = false;
   _saveWS = false;
@@ -371,6 +372,11 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
     {
       spdlog::info("Evaluating MINOS errors for both POIs and NPs...");
       _status += minim.minos(RooArgSet(*_paramList, *mc->GetNuisanceParameters()));
+    }
+    else if (_useMINOS == 4)
+    {
+      spdlog::info("Evaluating MINOS errors on minos_params passed");
+      _status += minim.minos(*_minosPars);
     }
     else
     {
