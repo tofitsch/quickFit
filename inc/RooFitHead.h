@@ -22,7 +22,6 @@
 #include <RooExponential.h>
 #include <RooGlobalFunc.h>
 #include <RooCBShape.h>
-#include <RooFormula.h>
 #include <RooRandom.h>
 #include <RooFitResult.h>
 #include <RooProdPdf.h>
