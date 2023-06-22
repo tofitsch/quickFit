@@ -50,6 +50,15 @@ int main( int argc, char** argv )
   try
   {
     po::store( po::command_line_parser( argc, argv ).options( desc ).run(), vm );
+
+    // if help, print help
+    if ( !vm.count("inputFile") || vm.count( "help" ) )
+    {
+      std::cout << "Usage: manager [options]\n";
+      std::cout << desc;
+      return 0;
+    }
+
     po::notify( vm );
   }
   catch ( std::exception& ex )
@@ -63,14 +72,6 @@ int main( int argc, char** argv )
   {
     std::cerr << "Unidentified error parsing options." << std::endl;
     return 1000;
-  }
-
-  // if help, print help
-  if ( !vm.count("inputFile") || vm.count( "help" ) )
-  {
-    std::cout << "Usage: manager [options]\n";
-    std::cout << desc;
-    return 0;
   }
 
   RooMsgService::instance().getStream(1).removeTopic(RooFit::NumIntegration) ;
@@ -109,6 +110,9 @@ int main( int argc, char** argv )
 
   TStopwatch timer;
   cout << endl << "Starting generating toy..." << endl;
+
+  // Set a random seed for the random generator
+  RooRandom::randomGenerator()->SetSeed(_seed);
   
   // Generate toy
   if(_binned){
@@ -125,7 +129,7 @@ int main( int argc, char** argv )
   
   // mc->GetGlobalObservables()->Print("V");
   if(_randomizeGlobObs) {
-    utils::randomizeSet(mc->GetPdf(), const_cast<RooArgSet*>(mc->GetGlobalObservables()), _seed);
+    utils::randomizeSet(mc->GetPdf(), const_cast<RooArgSet*>(mc->GetGlobalObservables()));
   }
   // mc->GetGlobalObservables()->Print("V");
   

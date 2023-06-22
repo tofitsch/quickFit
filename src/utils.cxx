@@ -68,10 +68,8 @@ void utils::setValAndFix(RooRealVar *var, double value)
   var->setConstant(true);
 }
 
-void utils::randomizeSet(RooAbsPdf *pdf, RooArgSet *globs, int seed)
+void utils::randomizeSet(RooAbsPdf *pdf, RooArgSet *globs)
 {
-  if (seed >= 0)
-    RooRandom::randomGenerator()->SetSeed(seed); // This step is necessary
   std::unique_ptr<RooDataSet> pseudoGlobals(pdf->generateSimGlobal(*globs, 1));
   std::unique_ptr<RooArgSet> allVars(pdf->getVariables());
   allVars->assignValueOnly(*pseudoGlobals->get(0));
