@@ -15,7 +15,7 @@ public:
   static void fixRooStarCache( RooWorkspace *ws );
   static void Reset(RooArgSet* original, RooArgSet* snapshot);
   static void setValAndFix(RooRealVar *var, double value);
-  static void randomizeSet(RooAbsPdf* pdf, RooArgSet* globs, int seed=0);
+  static void randomizeSet(RooAbsPdf* pdf, RooArgSet* globs);
   static RooRealVar* setupPOI(ModelConfig *mc, const std::string _poiStr, RooArgSet* fitPOIs, bool mustFloat=false);
   static void setupMINOSparams(ModelConfig *mc, const std::string _minosParsStr, RooArgSet* minosParams);
   static void fixNP(ModelConfig *mc, const std::string _fixNPStr);
