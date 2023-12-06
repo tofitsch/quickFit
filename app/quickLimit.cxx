@@ -43,6 +43,8 @@ float _samplingRelTol = -1.;
 int _testStatMode = 1; // 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive
 bool _doExp = true;
 bool _doObs = true;
+int _storageLevel = 0;
+float _errorLevel = -1;
 
 int main( int argc, char** argv )
 {
@@ -112,6 +114,10 @@ int main( int argc, char** argv )
       "Derive observed limit." )
     ( "testStatMode",  po::value<int>(&_testStatMode)->default_value(_testStatMode),
       "Test statistic mode. 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive" )      
+    ( "storageLevel",  po::value<int>(&_storageLevel)->default_value(_storageLevel),
+      "Set storage level." )
+    ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
+      "Set error level." )    
     #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
     ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
                          "If using vectorize computation on CPU." )
@@ -222,6 +228,8 @@ int main( int argc, char** argv )
   fitter->setFixStarCache( _fixStarCache );
   fitter->saveFitResult( _saveFitResult);
   fitter->setGKIntegrator( _GKIntegrator );
+  fitter->setStorageLevel(_storageLevel);
+  fitter->setErrorLevel(_errorLevel);
   fitter->setBinnedLHAttr(mc);
   #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
   fitter->setBatchMode( _useBatch );

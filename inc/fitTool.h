@@ -53,6 +53,9 @@ public:
   void setSaveHesse(bool flag);                                             // Set save hessian matrix as multi-Gaussian
   void setFitHesse(bool flag) { _fitHesse = flag; }                         // Fit hessian matrix to optimize initial values
 
+  // Status inquiry
+  int getOptConst() { return _optConst; }                                   // Set constant optimization strategy
+  
   // Fitting
   bool checkModel(const RooStats::ModelConfig &model, bool throwOnFail = false); // Check integrity of fit model
   int profileToData(ModelConfig *mc, RooAbsData *data);                          // Fit to data, core algorithm
