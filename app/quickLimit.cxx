@@ -38,7 +38,6 @@ bool _saveFitResult = false;
 bool _betterBands = true;
 bool _doBlind = false;
 bool _GKIntegrator = false;
-bool _useBatch = false;
 float _samplingRelTol = -1.;
 int _testStatMode = 1; // 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive
 bool _doExp = true;
@@ -119,8 +118,6 @@ int main( int argc, char** argv )
     ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
       "Set error level." )    
     #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
-    ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
-                         "If using vectorize computation on CPU." )
     ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
                          "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
     #endif
@@ -232,7 +229,6 @@ int main( int argc, char** argv )
   fitter->setErrorLevel(_errorLevel);
   fitter->setBinnedLHAttr(mc);
   #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
-  fitter->setBatchMode( _useBatch );
   fitter->setSamplingRelTol( _samplingRelTol );
   #endif
   

@@ -29,7 +29,6 @@ fitTool::fitTool()
   _saveNP = false;
   _errorLevel = -1;
   _doSumW2 = false;
-  _useBatch = false;
   _samplingRelTol = -1.;
   _saveHesse = false;
   _fitHesse = false;
@@ -410,14 +409,14 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
   RooAbsReal *nll = nullptr;
   const RooArgSet *condObs = mc->GetConditionalObservables();
   if (condObs) {
-    nll = pdf->createNLL(*data, NumCPU(_nCPU), BatchMode(_useBatch), IntegrateBins(_samplingRelTol),
+    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
                          ConditionalObservables(*condObs),
                          ExternalConstraints(*_externalConstraint));
   }
   else {
-    nll = pdf->createNLL(*data, NumCPU(_nCPU), BatchMode(_useBatch), IntegrateBins(_samplingRelTol),
+    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
                          ExternalConstraints(*_externalConstraint));

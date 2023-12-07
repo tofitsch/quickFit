@@ -44,7 +44,6 @@ bool _GKIntegrator = false;
 int _storageLevel = 0;
 bool _saveNP = false;
 bool _setSumW2 = false;
-bool _useBatch = false;
 float _samplingRelTol = -1.;
 bool _saveHesse = false;
 bool _fitHesse = false;
@@ -126,8 +125,6 @@ int main( int argc, char** argv )
     ( "fitHesse",    po::value<bool>(&_fitHesse)->default_value(_fitHesse),
                          "Fit Hesse pdf to optimize variable values" )
     #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
-    ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
-                         "If using vectorize computation on CPU." )
     ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
                          "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
     #endif
@@ -257,7 +254,6 @@ int main( int argc, char** argv )
   fitter->setFitHesse(_fitHesse);
 
 #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
-  fitter->setBatchMode(_useBatch);
   fitter->setSamplingRelTol(_samplingRelTol);
 #endif
   // Sanity checks on model

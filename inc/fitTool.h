@@ -14,7 +14,7 @@ class fitTool
 private:
   TString _minAlgo, _outputFile, _ssName, _rangeName;
   float _minTolerance, _errorLevel, _samplingRelTol;
-  bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult, _GKIntegrator, _saveNP, _doSumW2, _useBatch, _saveHesse, _fitHesse;
+  bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult, _GKIntegrator, _saveNP, _doSumW2, _saveHesse, _fitHesse;
   int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS;
   RooArgSet *_externalConstraint, *_paramList;
   int _status;
@@ -46,7 +46,6 @@ public:
   void setErrorLevel(float level) { _errorLevel = level; }                  // Set error level
   void setSaveNP(bool flag) { _saveNP = flag; }                             // Enable saving of nuisance parameter fit results in TTree
   void setSumW2(bool flag) { _doSumW2 = flag; }                             // Enable sum-of-weight-squared correction of error
-  void setBatchMode(bool flag) { _useBatch = flag; }                        // Enable batch mode
   void setSamplingRelTol(float val) { _samplingRelTol = val; }              // Set sampling relative tolerance
   void setStorageLevel(int level);                                          // Set storage level (avoid memory leakage in the fit)
   void setRangeName(TString rangeName) { _rangeName = rangeName; }          // Set fit range name
