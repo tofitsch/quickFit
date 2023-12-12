@@ -12,7 +12,7 @@ using namespace RooStats;
 class fitTool
 {
 private:
-  TString _minAlgo, _outputFile, _ssName, _rangeName;
+  TString _minAlgo, _outputFile, _ssName, _rangeName,_EvalBackend;
   float _minTolerance, _errorLevel, _samplingRelTol;
   bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult, _GKIntegrator, _saveNP, _doSumW2, _saveHesse, _fitHesse;
   int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS;
@@ -51,6 +51,7 @@ public:
   void setRangeName(TString rangeName) { _rangeName = rangeName; }          // Set fit range name
   void setSaveHesse(bool flag);                                             // Set save hessian matrix as multi-Gaussian
   void setFitHesse(bool flag) { _fitHesse = flag; }                         // Fit hessian matrix to optimize initial values
+  void setEvalBackend(TString str) { _EvalBackend = str; }                  // Choose a likelihood evaluation backend: legacy (default), cpu, cuda, codegen, codegen_no_grad.
 
   // Status inquiry
   int getOptConst() { return _optConst; }                                   // Set constant optimization strategy

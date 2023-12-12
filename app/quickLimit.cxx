@@ -44,6 +44,7 @@ bool _doExp = true;
 bool _doObs = true;
 int _storageLevel = 0;
 float _errorLevel = -1;
+std::string _EvalBackend = "legacy";
 
 int main( int argc, char** argv )
 {
@@ -117,7 +118,10 @@ int main( int argc, char** argv )
       "Set storage level." )
     ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
       "Set error level." )    
-    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
+    ( "EvalBackend",  po::value<std::string>(&_EvalBackend)->default_value(_EvalBackend),
+                         "Choose a likelihood evaluation backend: legacy (default), cpu, cuda, codegen, codegen_no_grad" )
+    #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
     ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
                          "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
     #endif
@@ -228,7 +232,9 @@ int main( int argc, char** argv )
   fitter->setStorageLevel(_storageLevel);
   fitter->setErrorLevel(_errorLevel);
   fitter->setBinnedLHAttr(mc);
-  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
+  fitter->setEvalBackend( _EvalBackend );
+  #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
   fitter->setSamplingRelTol( _samplingRelTol );
   #endif
   

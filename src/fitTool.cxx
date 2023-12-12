@@ -32,6 +32,7 @@ fitTool::fitTool()
   _samplingRelTol = -1.;
   _saveHesse = false;
   _fitHesse = false;
+  _EvalBackend = "legacy";
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
@@ -405,7 +406,23 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
   // RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU,3),
   if (_fixStarCache)
     utils::fixRooStarCache(mc->GetWS());
-#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 30, 0)
+  RooAbsReal *nll = nullptr;
+  const RooArgSet *condObs = mc->GetConditionalObservables();
+  if (condObs) {
+    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
+                         Constrain(*mc->GetNuisanceParameters()),
+                         GlobalObservables(*mc->GetGlobalObservables()),
+                         ConditionalObservables(*condObs),
+                         ExternalConstraints(*_externalConstraint),EvalBackend(_EvalBackend.Data()));
+  }
+  else {
+    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
+                         Constrain(*mc->GetNuisanceParameters()),
+                         GlobalObservables(*mc->GetGlobalObservables()),
+                         ExternalConstraints(*_externalConstraint),EvalBackend(_EvalBackend.Data()));
+  }
+#elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
   RooAbsReal *nll = nullptr;
   const RooArgSet *condObs = mc->GetConditionalObservables();
   if (condObs) {
