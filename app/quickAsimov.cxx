@@ -23,6 +23,7 @@ int _optConst = 2;
 int _printLevel = 2;
 int _nCPU = 1;
 float _samplingRelTol = -1.;
+std::string _EvalBackend = "legacy";
 
 string OKGREEN = "\033[92m";
 string FAIL = "\033[91m";
@@ -60,7 +61,10 @@ int main( int argc, char** argv )
                          "Perform sanity checks on workspace before fit." )
     ( "fixStarCache",  po::value<bool>(&_fixStarCache)->default_value(_fixStarCache),
                          "Fix cache in RooStarMomentMorph." )
-    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
+    ( "EvalBackend",  po::value<std::string>(&_EvalBackend)->default_value(_EvalBackend),
+                         "Choose a likelihood evaluation backend: legacy (default), cpu, cuda, codegen, codegen_no_grad" )
+    #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
     ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
                          "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
     #endif
@@ -165,7 +169,9 @@ int main( int argc, char** argv )
   fitter->setPrintLevel( _printLevel );
   fitter->setNCPU( _nCPU );
   fitter->setFixStarCache( _fixStarCache );
-  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
+  fitter->setEvalBackend( _EvalBackend );
+  #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
   fitter->setSamplingRelTol( _samplingRelTol );
   #endif
   
