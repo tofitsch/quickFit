@@ -38,11 +38,13 @@ bool _saveFitResult = false;
 bool _betterBands = true;
 bool _doBlind = false;
 bool _GKIntegrator = false;
-bool _useBatch = false;
 float _samplingRelTol = -1.;
 int _testStatMode = 1; // 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive
 bool _doExp = true;
 bool _doObs = true;
+int _storageLevel = 0;
+float _errorLevel = -1;
+std::string _EvalBackend = "legacy";
 
 int main( int argc, char** argv )
 {
@@ -112,9 +114,14 @@ int main( int argc, char** argv )
       "Derive observed limit." )
     ( "testStatMode",  po::value<int>(&_testStatMode)->default_value(_testStatMode),
       "Test statistic mode. 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive" )      
-    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
-    ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
-                         "If using vectorize computation on CPU." )
+    ( "storageLevel",  po::value<int>(&_storageLevel)->default_value(_storageLevel),
+      "Set storage level." )
+    ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
+      "Set error level." )    
+    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
+    ( "EvalBackend",  po::value<std::string>(&_EvalBackend)->default_value(_EvalBackend),
+                         "Choose a likelihood evaluation backend: legacy (default), cpu, cuda, codegen, codegen_no_grad" )
+    #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
     ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
                          "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
     #endif
@@ -220,9 +227,12 @@ int main( int argc, char** argv )
   fitter->setFixStarCache( _fixStarCache );
   fitter->saveFitResult( _saveFitResult);
   fitter->setGKIntegrator( _GKIntegrator );
+  fitter->setStorageLevel(_storageLevel);
+  fitter->setErrorLevel(_errorLevel);
   fitter->setBinnedLHAttr(mc);
-  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
-  fitter->setBatchMode( _useBatch );
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
+  fitter->setEvalBackend( _EvalBackend );
+  #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
   fitter->setSamplingRelTol( _samplingRelTol );
   #endif
   

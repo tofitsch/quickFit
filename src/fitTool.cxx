@@ -1,7 +1,5 @@
 #include "fitTool.h"
 
-#include "RooMinimizerExt.h"
-
 #include "spdlog/spdlog.h"
 
 fitTool::fitTool()
@@ -32,10 +30,10 @@ fitTool::fitTool()
   _saveNP = false;
   _errorLevel = -1;
   _doSumW2 = false;
-  _useBatch = false;
   _samplingRelTol = -1.;
   _saveHesse = false;
   _fitHesse = false;
+  _EvalBackend = "legacy";
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
@@ -260,7 +258,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data)
 
 void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
 {
-  RooMinimizerExt minim(*nll);
+  RooMinimizer minim(*nll);
   if (_errorLevel > 0)
     minim.setErrorLevel(_errorLevel);
   minim.setStrategy(_minStrat);
@@ -284,7 +282,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
     _status += minim.simplex();
   }
 
-  minim.setMinimizerType(_minAlgo);
+  minim.setMinimizerType(_minAlgo.Data());
   // Perform fit with MIGRAD
   _status += minim.minimize(_minAlgo);
 
@@ -351,7 +349,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
       matC.Similarity(matV);
       // C now contiains V C^-1 V
       // Propagate corrected errors to parameters objects
-      minim.applyCovMatrix(matC);
+      minim.applyCovarianceMatrix(matC);
     }
   }
 
@@ -414,18 +412,34 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
   // RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU,3),
   if (_fixStarCache)
     utils::fixRooStarCache(mc->GetWS());
-#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 30, 0)
   RooAbsReal *nll = nullptr;
   const RooArgSet *condObs = mc->GetConditionalObservables();
   if (condObs) {
-    nll = pdf->createNLL(*data, NumCPU(_nCPU), BatchMode(_useBatch), IntegrateBins(_samplingRelTol),
+    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
+                         Constrain(*mc->GetNuisanceParameters()),
+                         GlobalObservables(*mc->GetGlobalObservables()),
+                         ConditionalObservables(*condObs),
+                         ExternalConstraints(*_externalConstraint),EvalBackend(_EvalBackend.Data()));
+  }
+  else {
+    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
+                         Constrain(*mc->GetNuisanceParameters()),
+                         GlobalObservables(*mc->GetGlobalObservables()),
+                         ExternalConstraints(*_externalConstraint),EvalBackend(_EvalBackend.Data()));
+  }
+#elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
+  RooAbsReal *nll = nullptr;
+  const RooArgSet *condObs = mc->GetConditionalObservables();
+  if (condObs) {
+    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
                          ConditionalObservables(*condObs),
                          ExternalConstraints(*_externalConstraint));
   }
   else {
-    nll = pdf->createNLL(*data, NumCPU(_nCPU), BatchMode(_useBatch), IntegrateBins(_samplingRelTol),
+    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
                          ExternalConstraints(*_externalConstraint));
