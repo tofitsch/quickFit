@@ -303,8 +303,9 @@ int main( int argc, char** argv )
   spdlog::info("  Fit Summary of POIs ({})", STATMSG.c_str());
   spdlog::info("------------------------------------------------");
 
-  for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar *POI = dynamic_cast<RooRealVar *>(it.Next());)
+  for (auto it = fitPOIs.begin(); it != fitPOIs.end(); ++it)
   {
+    RooRealVar *POI = dynamic_cast<RooRealVar *>(*it);
     POI->Print();
   }
 
