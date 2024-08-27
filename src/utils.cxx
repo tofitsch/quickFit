@@ -30,10 +30,9 @@ void utils::collectEverything(ModelConfig *mc, RooArgSet *set)
 
 void utils::fixRooStarCache(RooWorkspace *ws)
 {
-  RooFIter iter = ws->components().fwdIterator();
-  RooAbsArg *arg;
-  while ((arg = iter.next()))
+  for (auto it = ws->components().begin(); it != ws->components().end(); ++it)
   {
+    RooAbsArg *arg = *it;
     if (arg->IsA() == RooStarMomentMorph::Class())
     {
       ((RooStarMomentMorph *)arg)->fixCache();
@@ -45,10 +44,9 @@ void utils::Reset(RooArgSet *original, RooArgSet *snapshot)
 {
   *original = *snapshot;
   // Still need to recover the ranges for variables
-  std::unique_ptr<TIterator> iter(original->createIterator());
-  RooRealVar *parg = NULL;
-  while ((parg = dynamic_cast<RooRealVar *>(iter->Next())))
+  for (auto it = original->begin(); it != original->end(); ++it)
   {
+    RooRealVar *parg = dynamic_cast<RooRealVar *>(*it);
     RooRealVar *snapVar = dynamic_cast<RooRealVar *>(snapshot->find(parg->GetName()));
     parg->setRange(snapVar->getMin(), snapVar->getMax());
   }
@@ -91,8 +89,9 @@ RooRealVar *utils::setupPOI(ModelConfig *mc, const std::string _poiStr, RooArgSe
       std::vector<std::string> poiTerms = auxUtils::Tokenize(poiSetup, "=");
       TString poiNameWild = (TString)poiTerms[0];
       RooAbsCollection *poiList = mc->GetWS()->allVars().selectByName(poiNameWild);
-      for (RooLinkedListIter it = poiList->iterator(); RooRealVar *poi = dynamic_cast<RooRealVar *>(it.Next());)
+      for (auto it = poiList->begin(); it != poiList->end(); ++it)
       {
+        RooRealVar *poi = dynamic_cast<RooRealVar *>(*it);
         TString poiName = poi->GetName();
         TString newSetup = poiTerms.size() > 1 ? poiName + "=" + poiTerms[1] : poiName;
         poiStrs.push_back(newSetup.Data());
@@ -196,7 +195,7 @@ void utils::setupMINOSparams(ModelConfig *mc, const std::string _minosParsStr, R
 {
   spdlog::info("Preparing list parameters for running MINOS over them: {}", _minosParsStr.c_str());
   RooWorkspace *ws = mc->GetWS();
-  std::vector<std::string> minosParsStrs = auxUtils::Tokenize(_minosParsStr, ",");        
+  std::vector<std::string> minosParsStrs = auxUtils::Tokenize(_minosParsStr, ",");
 
   for (auto parName : minosParsStrs)
   {
@@ -218,8 +217,9 @@ void utils::fixNP(ModelConfig *mc, const std::string _fixNPStr)
   for (unsigned int inp(0); inp < fixNPStrs.size(); inp++)
   {
     RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName(fixNPStrs[inp].c_str());
-    for (RooLinkedListIter it = fixNPs->iterator(); RooRealVar *NP = dynamic_cast<RooRealVar *>(it.Next());)
+    for (auto it = fixNPs->begin(); it != fixNPs->end(); ++it)
     {
+      RooRealVar *NP = dynamic_cast<RooRealVar *>(*it);
       spdlog::info("---> Fixing nuisance parameter {} to value {}", NP->GetName(), NP->getVal());
       NP->setConstant(kTRUE);
     }
@@ -229,8 +229,9 @@ void utils::fixNP(ModelConfig *mc, const std::string _fixNPStr)
 void utils::fixAtt(ModelConfig *mc, const std::string _fixAttStr)
 {
   spdlog::info("Fixing nuisance parameters with attribute {}:", _fixAttStr.c_str());
-  for (RooLinkedListIter it = mc->GetNuisanceParameters()->iterator(); RooRealVar *NP = dynamic_cast<RooRealVar *>(it.Next());)
+  for (auto it = mc->GetNuisanceParameters()->begin(); it != mc->GetNuisanceParameters()->end(); ++it)
   {
+    RooRealVar *NP = dynamic_cast<RooRealVar *>(*it);
     if (NP->getAttribute(_fixAttStr.c_str()))
     {
       spdlog::info("---> Fixing nuisance parameter {} to value {}", NP->GetName(), NP->getVal());
@@ -253,12 +254,19 @@ void utils::setExtConstr(RooWorkspace *ws, const std::string _externalConstraint
       spdlog::error("---> External constraint {} not in workspace. Skipping...", externalConstrName.c_str());
 }
 
-void utils::prepareModel(ModelConfig *mc){
+void utils::prepareModel(ModelConfig *mc)
+{
   // Prepare model as expected
-  if(mc->GetGlobalObservables()) RooStats::SetAllConstant(*mc->GetGlobalObservables(), true);    // Fix all global observables
-  else spdlog::warn("ModelConfig does not provide any global observables!");
-  if(mc->GetNuisanceParameters()) RooStats::SetAllConstant(*mc->GetNuisanceParameters(), false);  // Float all nuisance parameters
-  else spdlog::warn("ModelConfig does not provide any nuisance parameters!");
-  if(mc->GetParametersOfInterest()) RooStats::SetAllConstant(*mc->GetParametersOfInterest(), true); // Fix all the POIs
-  else spdlog::warn("ModelConfig does not provide any POI!");
+  if (mc->GetGlobalObservables())
+    RooStats::SetAllConstant(*mc->GetGlobalObservables(), true); // Fix all global observables
+  else
+    spdlog::warn("ModelConfig does not provide any global observables!");
+  if (mc->GetNuisanceParameters())
+    RooStats::SetAllConstant(*mc->GetNuisanceParameters(), false); // Float all nuisance parameters
+  else
+    spdlog::warn("ModelConfig does not provide any nuisance parameters!");
+  if (mc->GetParametersOfInterest())
+    RooStats::SetAllConstant(*mc->GetParametersOfInterest(), true); // Fix all the POIs
+  else
+    spdlog::warn("ModelConfig does not provide any POI!");
 }
