@@ -28,7 +28,9 @@ list(APPEND CMAKE_PREFIX_PATH $ENV{ROOTSYS})
 
 # require ROOT
 find_package( ROOT REQUIRED COMPONENTS RIO RooFitCore RooFit HistFactory RooStats MathCore Physics Minuit Foam XMLParser )
-include(${ROOT_USE_FILE})
+FOREACH(incfile ${ROOT_USE_FILE})
+  include(${incfile})
+ENDFOREACH()
 
 # require Boost
 list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
