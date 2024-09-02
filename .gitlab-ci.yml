@@ -29,12 +29,15 @@ stages:
 .hcombroot: &hcombroot
   <<: *cvmfs7
   before_script:
-    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - set +e && source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh; set -e
     - set +e && lsetup "python pilot-default"; set -e
     - set +e && lsetup cmake; set -e
     - set +e && lsetup "root 6.04.16-HiggsComb-x86_64-slc6-gcc49-opt"; set -e
     - set +e && lsetup "boost 1.82.0-x86_64-centos8"; set -e
+    - export BOOST_ROOT=$ALRB_BOOST_ROOT
+    - export BOOST_INCLUDEDIR=$BOOST_ROOT/include
+    - export BOOST_LIBRARYDIR=$BOOST_ROOT/lib
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - export CXX=$(which g++)
     - export CC=$(which gcc)
 
@@ -54,7 +57,8 @@ stages:
     entrypoint: [""]
   before_script:
     - apt-get update
-    - apt-get install -y git libboost-program-options-dev   
+    - apt-get install -y git libboost-program-options-dev
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git    
 
 .analysisbase: &analysisbase
   image: atlas/analysisbase:latest
@@ -106,7 +110,7 @@ hcombroot_build:
   script:
     - mkdir build
     - cd build
-    - cmake .. -DCMAKE_MODULE_PATH=${ROOTSYS}/etc/cmake/
+    - cmake .. -DCMAKE_MODULE_PATH=${ROOTSYS}/etc/cmake/ -DBOOST_ROOT=$BOOST_ROOT -DBoost_INCLUDE_DIR=$BOOST_INCLUDEDIR -DBoost_LIBRARY_DIR=$BOOST_LIBRARYDIR 
     - make
 
 atlstats_test:
