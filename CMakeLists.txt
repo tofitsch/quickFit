@@ -95,7 +95,7 @@ IF(${AnalysisBase_FOUND})
   foreach (_exePath ${exePaths})
     get_filename_component(_exeName ${_exePath} NAME_WE)
     get_filename_component(_exeFile ${_exePath} NAME)
-    atlas_add_executable( ${_exeName} app/${_exeFile} LINK_LIBRARIES ${ROOT_LIBRARIES} quickFitLib Boost::program_options)
+    atlas_add_executable( ${_exeName} app/${_exeFile} LINK_LIBRARIES ${ROOT_LIBRARIES} quickFitLib Boost::program_options DESTINATION bin)
     list(APPEND quickApp ${_exeName})
   endforeach() 
   
