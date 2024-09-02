@@ -39,11 +39,8 @@ set(quickFitSources "")
 file(GLOB incPaths inc/*)
 file(GLOB srcPaths src/*)
 
-# setup ATLAS TEST
 IF(${AnalysisBase_FOUND})
-  # Set up the usage of CTest:
   IF(NOT ${HAS_PARENT})
-    atlas_ctest_setup() # Set up the project:
     atlas_project( quickFit 1.0.0
       USE AnalysisBase ${AnalysisBase_VERSION} )
 
@@ -78,7 +75,6 @@ if(${AnalysisBase_FOUND})
   set(INSTTARG quickFitLib)
   # this section reflects the standard ASG way of configuring CMake
   # it is executed when compiling within an ASG environment
-  find_package( GTest )
   set(CMAKE_INSTALL_PREFIX /InstallArea/${ATLAS_PLATFORM})
   atlas_add_root_dictionary( quickFitLib quickFitLibCintDict
     ROOT_HEADERS ${quickFitHeaders} ${quickFitLinkDef}
@@ -137,8 +133,6 @@ else()
     
 endif()
 
-
-enable_testing()
 
 install(TARGETS ${quickApp} DESTINATION bin)
 install(TARGETS quick LIBRARY DESTINATION lib)
