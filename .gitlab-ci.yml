@@ -1,41 +1,129 @@
-# This file is a template, and might need editing before it works on your project.
-# You can copy and paste this template into a new `.gitlab-ci.yml` file.
-# You should not add this template to an existing `.gitlab-ci.yml` file by using the `include:` keyword.
-#
-# To contribute improvements to CI/CD templates, please follow the Development guide at:
-# https://docs.gitlab.com/ee/development/cicd/templates.html
-# This specific template is located at:
-# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/C++.gitlab-ci.yml
+variables:
+  ATLAS_LOCAL_ROOT_BASE: /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase
 
-# use the official gcc image, based on debian
-# can use versions as well, like gcc:5.2
-# see https://hub.docker.com/_/gcc/
+stages:
+  - build
+  - test
 
-image: gcc
+.cvmfs: &cvmfs
+  image: atlasadc/atlas-grid-centos7
+  tags:
+    - cvmfs
 
-build:
+.atlasroot: &atlasroot
+  <<: *cvmfs
+  before_script:
+    - git checkout https://:@gitlab.cern.ch:8443/atlas_higgs_combination/software/RooFitExtensions.git
+    - set +e && source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh; set -e
+    - set +e && lsetup "views LCG_103 x86_64-centos7-gcc11-opt"; set -e
+    - export CMAKE_PREFIX_PATH=$JSONMCPP__HOME:$VDT__HOME:$CMAKE_PREFIX_PATH
+    - export CXX=$(which g++)
+    - export CC=$(which gcc)
+
+.hcombroot: &hcombroot
+  <<: *cvmfs
+  before_script:
+    - git checkout https://:@gitlab.cern.ch:8443/atlas_higgs_combination/software/RooFitExtensions.git
+    - set +e && source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh; set -e
+    - set +e && lsetup "python pilot-default"; set -e
+    - set +e && lsetup cmake; set -e
+    - set +e && lsetup "root 6.04.16-HiggsComb-x86_64-slc6-gcc49-opt"; set -e
+    - export CXX=$(which g++)
+    - export CC=$(which gcc)
+
+.latestroot: &latestroot
+  image:
+    name: rootproject/root:latest
+    entrypoint: [""]
+  before_script:
+    - git checkout https://:@gitlab.cern.ch:8443/atlas_higgs_combination/software/RooFitExtensions.git    
+    - apt-get update
+    - apt-get install -y python-is-python3 libvdt-dev
+    - export CMAKE_PREFIX_PATH=$JSONMCPP__HOME:$VDT__HOME:$CMAKE_PREFIX_PATH
+
+.atlstats: &atlstats
+  image:
+    name: atlasamglab/stats-base:latest
+    entrypoint: [""]
+
+.analysisbase: &analysisbase
+  image: atlas/analysisbase:latest
+  before_script:
+    - source /home/atlas/release_setup.sh
+
+.build: &build
   stage: build
-  # instead of calling g++ directly you can also use some build toolkit like make
-  # install the necessary build tools when needed
-  # before_script:
-  #   - apt update && apt -y install make autoconf
-  script:
-    - g++ helloworld.cpp -o mybinary
-  artifacts:
-    paths:
-      - mybinary
-      # depending on your build setup it's most likely a good idea to cache outputs to reduce the build time
-      # cache:
-      #   paths:
-      #     - "*.o"
 
-# run tests using the binary built before
-test:
+  artifacts:
+    expire_in: 1d
+    untracked: true
+    paths:
+    - build
+
+  script:
+    - mkdir build
+    - cd build
+    - cmake ..
+    - make
+
+.test: &test
   stage: test
   script:
-    - ./runmytests.sh
+    - cd build
+    - source setup.sh
+    - ctest --verbose --output-on-failure
 
-deploy:
-  stage: deploy
-  script: echo "Define your deployment script!"
-  environment: production
+atlstats_build:
+  <<: *atlstats
+  <<: *build
+
+analysisbase_build:
+  <<: *analysisbase
+  <<: *build
+
+latestroot_build:
+  <<: *latestroot
+  <<: *build
+
+atlasroot_build:
+  <<: *atlasroot
+  <<: *build
+
+hcombroot_build:
+  <<: *hcombroot
+  <<: *build
+  script:
+    - mkdir build
+    - cd build
+    - cmake .. -DCMAKE_MODULE_PATH=${ROOTSYS}/etc/cmake/
+    - make
+
+atlstats_test:
+  <<: *atlstats
+  <<: *test
+  dependencies:
+    - atlstats_build
+
+analysisbase_test:
+  <<: *analysisbase
+  <<: *test
+  dependencies:
+    - analysisbase_build
+
+atlasroot_test:
+  <<: *atlasroot
+  <<: *test
+  dependencies:
+    - atlasroot_build
+
+hcombroot_test:
+  <<: *hcombroot
+  <<: *test
+  dependencies:
+    - hcombroot_build
+
+latestroot_test:
+  <<: *latestroot
+  <<: *test
+  dependencies:
+    - latestroot_build
