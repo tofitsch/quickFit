@@ -3,7 +3,12 @@
 cmake_minimum_required( VERSION 3.1 )
 
 # Declare the package name:
-project( quickFit )
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  project( quickFit )
+  set(HAS_PARENT 0)
+else()
+  set(HAS_PARENT 1)
+endif()
 
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
