@@ -79,7 +79,7 @@ IF(${AnalysisBase_FOUND})
   # it is executed when compiling within an ASG environment
   set(CMAKE_INSTALL_PREFIX /InstallArea/${ATLAS_PLATFORM})
   atlas_add_root_dictionary( quickFitLib quickFitLibCintDict
-    ROOT_HEADERS ${quickFitHeaders} ${quickFitLinkDef}
+    ROOT_HEADERS ${quickFitHeaders} ${quickLinkDef}
     EXTERNAL_PACKAGES ROOT )
   atlas_add_library( quickFitLib
     ${quickFitHeaders} ${quickFitSources} ${quickFitLibCintDict}
