@@ -34,9 +34,9 @@ set(quickFitHeaders "")
 set(quickFitSources "")
 
 set(quickLinkDef ${PROJECT_SOURCE_DIR}/inc/LinkDef.h)
-file(GLOB incPaths RELATIVE inc/*)
-file(GLOB srcPaths RELATIVE src/*)
-file(GLOB exePaths RELATIVE app/*)
+file(GLOB incPaths RELATIVE ${PROJECT_SOURCE_DIR} inc/*)
+file(GLOB srcPaths RELATIVE ${PROJECT_SOURCE_DIR} src/*)
+file(GLOB exePaths RELATIVE ${PROJECT_SOURCE_DIR} app/*)
 
 foreach (_incPath ${incPaths})
 	get_filename_component(_incName ${_incPath} NAME)
