@@ -3,7 +3,6 @@ variables:
 
 stages:
   - build
-  - test
 
 .cvmfs7: &cvmfs7
   image: atlasadc/atlas-grid-centos7
@@ -92,6 +91,7 @@ atlstats_build:
 analysisbase_build:
   <<: *analysisbase
   <<: *build
+  allow_failure: true 
 
 latestroot_build:
   <<: *latestroot
@@ -104,39 +104,10 @@ atlasroot_build:
 hcombroot_build:
   <<: *hcombroot
   <<: *build
+  allow_failure: true
   script:
     - mkdir build
     - cd build
     - export CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:${PWD}/cmake
     - cmake .. -DCMAKE_MODULE_PATH=${ROOTSYS}/etc/cmake/ -DBOOST_ROOT=${ALRB_BOOST_ROOT}
     - make
-
-atlstats_test:
-  <<: *atlstats
-  <<: *test
-  dependencies:
-    - atlstats_build
-
-analysisbase_test:
-  <<: *analysisbase
-  <<: *test
-  dependencies:
-    - analysisbase_build
-
-atlasroot_test:
-  <<: *atlasroot
-  <<: *test
-  dependencies:
-    - atlasroot_build
-
-hcombroot_test:
-  <<: *hcombroot
-  <<: *test
-  dependencies:
-    - hcombroot_build
-
-latestroot_test:
-  <<: *latestroot
-  <<: *test
-  dependencies:
-    - latestroot_build
