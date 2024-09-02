@@ -25,9 +25,6 @@ list(APPEND CMAKE_PREFIX_PATH $ENV{ROOTSYS})
 find_package( ROOT REQUIRED COMPONENTS RIO RooFitCore RooFit HistFactory RooStats MathCore Physics Minuit Foam XMLParser )
 include(${ROOT_USE_FILE})
 
-# check if we are in an ATLAS environment
-find_package( AnalysisBase QUIET)
-
 # require Boost
 list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
 find_package( Boost REQUIRED COMPONENTS program_options )
@@ -41,6 +38,24 @@ file(GLOB incPaths inc/*)
 file(GLOB srcPaths src/*)
 file(GLOB exePaths app/*)
 
+foreach (_incPath ${incPaths})
+	get_filename_component(_incName ${_incPath} NAME)
+    	if(NOT ${_incName} MATCHES "LinkDef.h" AND NOT ${_incName} MATCHES "spdlog")
+    	       list(APPEND quickFitHeaders ${_incName})
+	endif()
+endforeach()
+
+foreach (_srcPath ${srcPaths})
+	get_filename_component(_srcName ${_srcPath} NAME)
+    	if(NOT ${_srcName} MATCHES "cintdictionary.cxx")
+    	       list(APPEND quickFitSources "src/${_srcName}")
+	endif()
+endforeach()
+      
+set(quickApp "")
+
+# check if we are in an ATLAS environment
+find_package( AnalysisBase QUIET)      
 IF(${AnalysisBase_FOUND})
   IF(NOT ${HAS_PARENT})
     atlas_ctest_setup() # Set up the project:
@@ -58,27 +73,7 @@ IF(${AnalysisBase_FOUND})
 
   # register this as a package to ASG
   atlas_subdir( quickFit )
-ENDIF()
 
-foreach (_incPath ${incPaths})
-	get_filename_component(_incName ${_incPath} NAME)
-    	if(NOT ${_incName} MATCHES "LinkDef.h" AND NOT ${_incName} MATCHES "spdlog")
-    	       list(APPEND quickFitHeaders ${_incName})
-	endif()
-endforeach()
-
-foreach (_srcPath ${srcPaths})
-	get_filename_component(_srcName ${_srcPath} NAME)
-    	if(NOT ${_srcName} MATCHES "cintdictionary.cxx")
-    	       list(APPEND quickFitSources "src/${_srcName}")
-	endif()
-endforeach()
-
-enable_testing()
-
-set(quickApp "")
-
-if(${AnalysisBase_FOUND})
   set(INSTTARG quickFitLib)
   # this section reflects the standard ASG way of configuring CMake
   # it is executed when compiling within an ASG environment
@@ -139,6 +134,7 @@ else()
   
 endif()
 
+enable_testing()
 
 install(TARGETS ${quickApp} DESTINATION bin)
 
