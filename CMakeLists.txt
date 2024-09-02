@@ -38,7 +38,12 @@ include_directories(${Boost_INCLUDE_DIRS})
 set(quickFitHeaders "")
 set(quickFitSources "")
 
-set(quickLinkDef ${PROJECT_SOURCE_DIR}/inc/LinkDef.h)
+if(EXISTS ${PROJECT_SOURCE_DIR}/inc/LinkDef.h)
+  set(quickLinkDef ${PROJECT_SOURCE_DIR}/inc/LinkDef.h)
+else()
+  message(FATAL_ERROR "LinkDef.h not found in inc/")
+endif()
+
 file(GLOB incPaths RELATIVE ${PROJECT_SOURCE_DIR} inc/*)
 file(GLOB srcPaths RELATIVE ${PROJECT_SOURCE_DIR} src/*)
 file(GLOB exePaths RELATIVE ${PROJECT_SOURCE_DIR} app/*)
