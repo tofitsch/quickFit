@@ -86,10 +86,6 @@ latestroot_build:
   <<: *latestroot
   <<: *build
 
-atlasroot_build:
-  <<: *atlasroot
-  <<: *build
-
 hcombroot_build:
   <<: *hcombroot
   <<: *build
@@ -111,12 +107,6 @@ analysisbase_test:
   <<: *test
   dependencies:
     - analysisbase_build
-
-atlasroot_test:
-  <<: *atlasroot
-  <<: *test
-  dependencies:
-    - atlasroot_build
 
 hcombroot_test:
   <<: *hcombroot
