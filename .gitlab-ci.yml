@@ -6,7 +6,7 @@ stages:
   - test
 
 .cvmfs: &cvmfs
-  image: atlasadc/atlas-grid-centos9
+  image: atlasadc/atlas-grid-centos9s
   tags:
     - cvmfs
 
