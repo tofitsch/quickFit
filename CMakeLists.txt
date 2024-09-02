@@ -30,21 +30,6 @@ list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
 find_package( Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
 
-if(${AnalysisBase_FOUND})
-else()
-  if(EXISTS ${CMAKE_SOURCE_DIR}/RooFitExtensions)
-    add_subdirectory(RooFitExtensions)
-  endif()
-endif()
-
-# require RooFitExtensions
-find_package(RooFitExtensions REQUIRED CONFIG PATHS ${PROJECT_SOURCE_DIR}/cmake ${CMAKE_BINARY_DIR} ${PROJECT_SOURCE_DIR}/RooFitExtensions)
-include_directories(${RooFitExtensions_INCLUDE_DIRS})
-link_directories(${RooFitExtensions_LIBRARY_DIRS})
-
-# Loop over source code
-include_directories(${PROJECT_SOURCE_DIR}/inc)
-
 set(quickFitHeaders "")
 set(quickFitSources "")
 
@@ -65,27 +50,69 @@ foreach (_srcPath ${srcPaths})
 	endif()
 endforeach()
 
-# generate the dictionary source code
-ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF inc/LinkDef.h)
+if(${AnalysisBase_FOUND})
+  set(INSTTARG quickFitLib)
+  # this section reflects the standard ASG way of configuring CMake
+  # it is executed when compiling within an ASG environment
+  find_package( GTest )
+  set(CMAKE_INSTALL_PREFIX /InstallArea/${ATLAS_PLATFORM})
+  atlas_add_root_dictionary( quickFitLib quickFitLibCintDict
+    ROOT_HEADERS ${quickFitHeaders} ${quickFitLinkDef}
+    EXTERNAL_PACKAGES ROOT )
+  atlas_add_library( quickFitLib
+    ${quickFitHeaders} ${quickFitSources} ${quickFitLibCintDict}
+    PUBLIC_HEADERS quickFit
+    PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
+    PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES}
+    )
 
-add_library( quick SHARED ${quickFitSources} G__quick.cxx )
+  file(APPEND ${SETUP} "export LD_LIBRARY_PATH=\${LD_LIBRARY_PATH}:${CMAKE_CURRENT_BINARY_DIR}/${ATLAS_PLATFORM}/lib\n")
 
-# Build library
-target_link_libraries( quick ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} )
+  add_custom_target(quickFit-rootmap ALL
+    COMMAND rootcling -f tmp.cxx -rml ${CMAKE_CURRENT_BINARY_DIR}/${ATLAS_PLATFORM}/lib/libquickFitLib.so  -rmf libquickFitLib.rootmap -I${CMAKE_CURRENT_SOURCE_DIR} ${quickFitHeaders} ${quickFitLinkDef}
+    DEPENDS quickFitLib)
 
-# Build executables
+  set(CONF_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/quickFit" )
+  set(CONF_LIBRARY_DIRS "${PROJECT_BINARY_DIR}/${ATLAS_PLATFORM}/lib")
+  set(CONF_LIBRARIES    quickFitLib)
+else()
+  if(EXISTS ${CMAKE_SOURCE_DIR}/RooFitExtensions)
+    add_subdirectory(RooFitExtensions)
+  endif()
 
-file(GLOB exePaths app/*)
 
-set(quickApp "")
+  # require RooFitExtensions
+  find_package(RooFitExtensions REQUIRED CONFIG PATHS ${PROJECT_SOURCE_DIR}/cmake ${CMAKE_BINARY_DIR} ${PROJECT_SOURCE_DIR}/RooFitExtensions)
+  include_directories(${RooFitExtensions_INCLUDE_DIRS})
+  link_directories(${RooFitExtensions_LIBRARY_DIRS})
+  
+  # Loop over source code
+  include_directories(${PROJECT_SOURCE_DIR}/inc)
+  
+  # generate the dictionary source code
+  ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF inc/LinkDef.h)
+  
+  add_library( quick SHARED ${quickFitSources} G__quick.cxx )
+  
+  # Build library
+  target_link_libraries( quick ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} )
+  
+  # Build executables
+  
+  file(GLOB exePaths app/*)
+  
+  set(quickApp "")
+  
+  foreach (_exePath ${exePaths})
+    get_filename_component(_exeName ${_exePath} NAME_WE)
+    get_filename_component(_exeFile ${_exePath} NAME)
+    add_executable( ${_exeName} app/${_exeFile} )
+    target_link_libraries( ${_exeName} quick Boost::program_options )
+    list(APPEND quickApp ${_exeName})
+  endforeach()
+  
+  install(TARGETS ${quickApp} DESTINATION bin)
+  install(TARGETS quick LIBRARY DESTINATION lib)
+    
+endif()
 
-foreach (_exePath ${exePaths})
-	get_filename_component(_exeName ${_exePath} NAME_WE)
-	get_filename_component(_exeFile ${_exePath} NAME)
-	add_executable( ${_exeName} app/${_exeFile} )
-	target_link_libraries( ${_exeName} quick Boost::program_options )
-	list(APPEND quickApp ${_exeName})
-endforeach()
-
-install(TARGETS ${quickApp} DESTINATION bin)
-install(TARGETS quick LIBRARY DESTINATION lib)
