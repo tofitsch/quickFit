@@ -36,6 +36,7 @@ include_directories(${Boost_INCLUDE_DIRS})
 set(quickFitHeaders "")
 set(quickFitSources "")
 
+set(quickLinkDef ${PROJECT_SOURCE_DIR}/inc/LinkDef.h)
 file(GLOB incPaths inc/*)
 file(GLOB srcPaths src/*)
 
@@ -86,8 +87,6 @@ if(${AnalysisBase_FOUND})
     PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES}
     )
 
-  file(APPEND ${SETUP} "export LD_LIBRARY_PATH=\${LD_LIBRARY_PATH}:${CMAKE_CURRENT_BINARY_DIR}/${ATLAS_PLATFORM}/lib\n")
-
   add_custom_target(quickFit-rootmap ALL
     COMMAND rootcling -f tmp.cxx -rml ${CMAKE_CURRENT_BINARY_DIR}/${ATLAS_PLATFORM}/lib/libquickFitLib.so  -rmf libquickFitLib.rootmap -I${CMAKE_CURRENT_SOURCE_DIR} ${quickFitHeaders} ${quickFitLinkDef}
     DEPENDS quickFitLib)
@@ -110,7 +109,7 @@ else()
   include_directories(${PROJECT_SOURCE_DIR}/inc)
   
   # generate the dictionary source code
-  ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF inc/LinkDef.h)
+  ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})
   
   add_library( quick SHARED ${quickFitSources} G__quick.cxx )
   
