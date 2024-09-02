@@ -64,6 +64,9 @@ endforeach()
       
 set(quickApp "")
 
+# Loop over source code
+include_directories(${PROJECT_SOURCE_DIR}/inc)
+
 # check if we are in an ATLAS environment
 find_package( AnalysisBase QUIET)      
 IF(${AnalysisBase_FOUND})
@@ -119,9 +122,6 @@ else()
   find_package(RooFitExtensions REQUIRED CONFIG PATHS ${PROJECT_SOURCE_DIR}/cmake ${CMAKE_BINARY_DIR} ${PROJECT_SOURCE_DIR}/RooFitExtensions)
   include_directories(${RooFitExtensions_INCLUDE_DIRS})
   link_directories(${RooFitExtensions_LIBRARY_DIRS})
-  
-  # Loop over source code
-  include_directories(${PROJECT_SOURCE_DIR}/inc)
   
   # generate the dictionary source code
   ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})
