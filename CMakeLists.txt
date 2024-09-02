@@ -39,6 +39,7 @@ set(quickFitSources "")
 set(quickLinkDef ${PROJECT_SOURCE_DIR}/inc/LinkDef.h)
 file(GLOB incPaths inc/*)
 file(GLOB srcPaths src/*)
+file(GLOB exePaths app/*)
 
 IF(${AnalysisBase_FOUND})
   IF(NOT ${HAS_PARENT})
@@ -72,6 +73,8 @@ foreach (_srcPath ${srcPaths})
 	endif()
 endforeach()
 
+set(quickApp "")
+
 if(${AnalysisBase_FOUND})
   set(INSTTARG quickFitLib)
   # this section reflects the standard ASG way of configuring CMake
@@ -94,6 +97,14 @@ if(${AnalysisBase_FOUND})
   set(CONF_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/quickFit" )
   set(CONF_LIBRARY_DIRS "${PROJECT_BINARY_DIR}/${ATLAS_PLATFORM}/lib")
   set(CONF_LIBRARIES    quickFitLib)
+
+  foreach (_exePath ${exePaths})
+    get_filename_component(_exeName ${_exePath} NAME_WE)
+    get_filename_component(_exeFile ${_exePath} NAME)
+    atlas_add_executable( ${_exeName} app/${_exeFile} LINK_LIBRARIES ${ROOT_LIBRARIES} quickFitLib Boost::program_options)
+    list(APPEND quickApp ${_exeName})
+  endforeach() 
+  
 else()
   if(EXISTS ${PROJECT_SOURCE_DIR}/RooFitExtensions)
     add_subdirectory(RooFitExtensions)
@@ -116,12 +127,7 @@ else()
   # Build library
   target_link_libraries( quick ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} )
   
-  # Build executables
-  
-  file(GLOB exePaths app/*)
-  
-  set(quickApp "")
-  
+  # Build executables  
   foreach (_exePath ${exePaths})
     get_filename_component(_exeName ${_exePath} NAME_WE)
     get_filename_component(_exeFile ${_exePath} NAME)
