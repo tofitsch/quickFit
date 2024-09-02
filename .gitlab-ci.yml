@@ -5,13 +5,18 @@ stages:
   - build
   - test
 
-.cvmfs: &cvmfs
+.cvmfs7: &cvmfs7
+  image: atlasadc/atlas-grid-centos7
+  tags:
+    - cvmfs
+  
+.cvmfs9: &cvmfs9
   image: atlasadc/atlas-grid-centos9s
   tags:
     - cvmfs
 
 .atlasroot: &atlasroot
-  <<: *cvmfs
+  <<: *cvmfs9
   before_script:
     - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - set +e && source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh; set -e
@@ -22,7 +27,7 @@ stages:
     - export CC=$(which gcc)
 
 .hcombroot: &hcombroot
-  <<: *cvmfs
+  <<: *cvmfs7
   before_script:
     - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - set +e && source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh; set -e
@@ -47,6 +52,8 @@ stages:
   image:
     name: atlasamglab/stats-base:latest
     entrypoint: [""]
+  before_script:
+    - apt-get install -y git libboost-dev    
 
 .analysisbase: &analysisbase
   image: atlas/analysisbase:latest
