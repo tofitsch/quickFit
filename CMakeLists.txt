@@ -22,8 +22,11 @@ file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
 list(APPEND CMAKE_PREFIX_PATH $ENV{ROOTSYS})
 
 # require ROOT
-find_package( ROOT REQUIRED COMPONENTS RIO RooFitCore RooFit HistFactory RooStats MathCore MathMore Physics Minuit Foam XMLParser )
+find_package( ROOT REQUIRED COMPONENTS RIO RooFitCore RooFit HistFactory RooStats MathCore Physics Minuit Foam XMLParser )
 include(${ROOT_USE_FILE})
+
+# check if we are in an ATLAS environment
+find_package( AnalysisBase QUIET)
 
 # require Boost
 list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
@@ -35,6 +38,27 @@ set(quickFitSources "")
 
 file(GLOB incPaths inc/*)
 file(GLOB srcPaths src/*)
+
+# setup ATLAS TEST
+IF(${AnalysisBase_FOUND})
+  # Set up the usage of CTest:
+  IF(NOT ${HAS_PARENT})
+    atlas_ctest_setup() # Set up the project:
+    atlas_project( quickFit 1.0.0
+      USE AnalysisBase ${AnalysisBase_VERSION} )
+
+    # Generate an environment setup script:
+    lcg_generate_env( SH_FILE ${CMAKE_BINARY_DIR}/${ATLAS_PLATFORM}/env_setup.sh )
+    install( FILES ${CMAKE_BINARY_DIR}/${ATLAS_PLATFORM}/env_setup.sh    DESTINATION . )
+
+    # Set up the usage of CPack:
+     set(CMAKE_INSTALL_PREFIX /InstallArea/${ATLAS_PLATFORM}/)
+    atlas_cpack_setup()
+  ENDIF()
+
+  # register this as a package to ASG
+  atlas_subdir( quickFit )
+ENDIF()
 
 foreach (_incPath ${incPaths})
 	get_filename_component(_incName ${_incPath} NAME)
@@ -76,7 +100,7 @@ if(${AnalysisBase_FOUND})
   set(CONF_LIBRARY_DIRS "${PROJECT_BINARY_DIR}/${ATLAS_PLATFORM}/lib")
   set(CONF_LIBRARIES    quickFitLib)
 else()
-  if(EXISTS ${CMAKE_SOURCE_DIR}/RooFitExtensions)
+  if(EXISTS ${PROJECT_SOURCE_DIR}/RooFitExtensions)
     add_subdirectory(RooFitExtensions)
   endif()
 
