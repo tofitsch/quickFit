@@ -13,7 +13,7 @@ stages:
 .atlasroot: &atlasroot
   <<: *cvmfs
   before_script:
-    - git clone https://:@gitlab.cern.ch:8443/atlas_higgs_combination/software/RooFitExtensions.git
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - set +e && source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh; set -e
     - set +e && lsetup "views LCG_103 x86_64-centos7-gcc11-opt"; set -e
     - export CMAKE_PREFIX_PATH=$JSONMCPP__HOME:$VDT__HOME:$CMAKE_PREFIX_PATH
@@ -23,7 +23,7 @@ stages:
 .hcombroot: &hcombroot
   <<: *cvmfs
   before_script:
-    - git clone https://:@gitlab.cern.ch:8443/atlas_higgs_combination/software/RooFitExtensions.git
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - set +e && source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh; set -e
     - set +e && lsetup "python pilot-default"; set -e
     - set +e && lsetup cmake; set -e
@@ -36,7 +36,7 @@ stages:
     name: rootproject/root:latest
     entrypoint: [""]
   before_script:
-    - git clone https://:@gitlab.cern.ch:8443/atlas_higgs_combination/software/RooFitExtensions.git    
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - apt-get update
     - apt-get install -y python-is-python3 libvdt-dev
     - export CMAKE_PREFIX_PATH=$JSONMCPP__HOME:$VDT__HOME:$CMAKE_PREFIX_PATH
@@ -49,7 +49,7 @@ stages:
 .analysisbase: &analysisbase
   image: atlas/analysisbase:latest
   before_script:
-    - git clone https://:@gitlab.cern.ch:8443/atlas_higgs_combination/software/RooFitExtensions.git    
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - source /home/atlas/release_setup.sh
 
 .build: &build
