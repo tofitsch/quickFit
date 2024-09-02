@@ -34,9 +34,9 @@ set(quickFitHeaders "")
 set(quickFitSources "")
 
 set(quickLinkDef ${PROJECT_SOURCE_DIR}/inc/LinkDef.h)
-file(GLOB incPaths inc/*)
-file(GLOB srcPaths src/*)
-file(GLOB exePaths app/*)
+file(GLOB incPaths RELATIVE inc/*)
+file(GLOB srcPaths RELATIVE src/*)
+file(GLOB exePaths RELATIVE app/*)
 
 foreach (_incPath ${incPaths})
 	get_filename_component(_incName ${_incPath} NAME)
@@ -83,10 +83,10 @@ IF(${AnalysisBase_FOUND})
     EXTERNAL_PACKAGES ROOT )
   atlas_add_library( quickFitLib
     ${quickFitHeaders} ${quickFitSources} ${quickFitLibCintDict}
-    PUBLIC_HEADERS quickFit
+    PUBLIC_HEADERS inc
     PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
     PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES}
-    )
+  )
 
   set(CONF_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/quickFit" )
   set(CONF_LIBRARY_DIRS "${PROJECT_BINARY_DIR}/${ATLAS_PLATFORM}/lib")
