@@ -38,9 +38,9 @@ stages:
     name: rootproject/root:latest
     entrypoint: [""]
   before_script:
-    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - apt-get update
-    - apt-get install -y python-is-python3 libvdt-dev
+    - apt-get install -y python-is-python3 libvdt-dev git
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - export CMAKE_PREFIX_PATH=$JSONMCPP__HOME:$VDT__HOME:$CMAKE_PREFIX_PATH
 
 .atlstats: &atlstats
