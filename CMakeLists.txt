@@ -43,6 +43,7 @@ file(GLOB exePaths app/*)
 
 IF(${AnalysisBase_FOUND})
   IF(NOT ${HAS_PARENT})
+    atlas_ctest_setup() # Set up the project:
     atlas_project( quickFit 1.0.0
       USE AnalysisBase ${AnalysisBase_VERSION} )
 
@@ -73,6 +74,8 @@ foreach (_srcPath ${srcPaths})
 	endif()
 endforeach()
 
+enable_testing()
+
 set(quickApp "")
 
 if(${AnalysisBase_FOUND})
@@ -89,10 +92,6 @@ if(${AnalysisBase_FOUND})
     PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
     PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES}
     )
-
-  add_custom_target(quickFit-rootmap ALL
-    COMMAND rootcling -f tmp.cxx -rml ${CMAKE_CURRENT_BINARY_DIR}/${ATLAS_PLATFORM}/lib/libquickFitLib.so  -rmf libquickFitLib.rootmap -I${CMAKE_CURRENT_SOURCE_DIR} ${quickFitHeaders} ${quickFitLinkDef}
-    DEPENDS quickFitLib)
 
   set(CONF_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/quickFit" )
   set(CONF_LIBRARY_DIRS "${PROJECT_BINARY_DIR}/${ATLAS_PLATFORM}/lib")
