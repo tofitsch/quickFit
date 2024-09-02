@@ -134,9 +134,11 @@ else()
     target_link_libraries( ${_exeName} quick Boost::program_options )
     list(APPEND quickApp ${_exeName})
   endforeach() 
-    
+
+  install(TARGETS quick LIBRARY DESTINATION lib)
+  
 endif()
 
 
 install(TARGETS ${quickApp} DESTINATION bin)
-install(TARGETS quick LIBRARY DESTINATION lib)
+
