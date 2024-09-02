@@ -15,6 +15,17 @@ stages:
   tags:
     - cvmfs
 
+.atlasroot: &atlasroot
+  <<: *cvmfs9
+  before_script:
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
+    - set +e && source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh; set -e
+    - set +e && lsetup "views LCG_106 x86_64-el9-gcc13-opt" ; set -e
+    - set +e && lsetup boost; set -e
+    - export CMAKE_PREFIX_PATH=$JSONMCPP__HOME:$VDT__HOME:$CMAKE_PREFIX_PATH
+    - export CXX=$(which g++)
+    - export CC=$(which gcc)
+
 .hcombroot: &hcombroot
   <<: *cvmfs7
   before_script:
@@ -86,6 +97,10 @@ latestroot_build:
   <<: *latestroot
   <<: *build
 
+atlasroot_build:
+  <<: *atlasroot
+  <<: *build
+
 hcombroot_build:
   <<: *hcombroot
   <<: *build
@@ -107,6 +122,12 @@ analysisbase_test:
   <<: *test
   dependencies:
     - analysisbase_build
+
+atlasroot_test:
+  <<: *atlasroot
+  <<: *test
+  dependencies:
+    - atlasroot_build
 
 hcombroot_test:
   <<: *hcombroot
