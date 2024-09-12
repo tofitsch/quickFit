@@ -3,7 +3,7 @@
 cmake_minimum_required( VERSION 3.1 )
 
 # Declare the package name:
-if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CMAKE_CURRENT_SOURCE_DIR)
   project( quickFit )
   set(HAS_PARENT 0)
 else()
@@ -40,15 +40,15 @@ include_directories(${Boost_INCLUDE_DIRS})
 set(quickFitHeaders "")
 set(quickFitSources "")
 
-if(EXISTS ${PROJECT_SOURCE_DIR}/inc/LinkDef.h)
-  set(quickLinkDef ${PROJECT_SOURCE_DIR}/inc/LinkDef.h)
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/inc/LinkDef.h)
+  set(quickLinkDef ${CMAKE_CURRENT_SOURCE_DIR}/inc/LinkDef.h)
 else()
-  message(FATAL_ERROR "LinkDef.h not found in inc/")
+  message(FATAL_ERROR "LinkDef.h not found in  ${CMAKE_CURRENT_SOURCE_DIR}/inc/")
 endif()
 
-file(GLOB incPaths RELATIVE ${PROJECT_SOURCE_DIR} inc/*)
-file(GLOB srcPaths RELATIVE ${PROJECT_SOURCE_DIR} src/*)
-file(GLOB exePaths RELATIVE ${PROJECT_SOURCE_DIR} app/*)
+file(GLOB incPaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} inc/*)
+file(GLOB srcPaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} src/*)
+file(GLOB exePaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*)
 
 foreach (_incPath ${incPaths})
 	get_filename_component(_incName ${_incPath} NAME)
@@ -67,7 +67,7 @@ endforeach()
 set(quickApp "")
 
 # Loop over source code
-include_directories(${PROJECT_SOURCE_DIR}/inc)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/inc)
 
 # check if we are in an ATLAS environment
 find_package( AnalysisBase QUIET)      
@@ -103,7 +103,7 @@ IF(${AnalysisBase_FOUND})
     PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES}
   )
 
-  set(CONF_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/quickFit" )
+  set(CONF_INCLUDE_DIRS "${CMAKE_CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CMAKE_CURRENT_SOURCE_DIR}/quickFit" )
   set(CONF_LIBRARY_DIRS "${PROJECT_BINARY_DIR}/${ATLAS_PLATFORM}/lib")
   set(CONF_LIBRARIES    quickFitLib)
 
@@ -115,7 +115,7 @@ IF(${AnalysisBase_FOUND})
   endforeach() 
   
 else()
-  if(EXISTS ${PROJECT_SOURCE_DIR}/RooFitExtensions)
+  if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/RooFitExtensions)
     add_subdirectory(RooFitExtensions)
   endif()
 
