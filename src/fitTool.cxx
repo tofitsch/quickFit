@@ -290,11 +290,8 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
   }
 
   // Copied from RooAbsPdf::fitTo()
-  bool hasPars = true;
 #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 22, 0)
-  hasPars = minim.getNPar() > 0;
-#endif
-  if (_doSumW2 == 1 && hasPars)
+  if (_doSumW2 == 1 && minim.getNPar() > 0)
   {
     spdlog::info("Evaluating SumW2 error...");
     // Calculated corrected errors for weighted likelihood fits
@@ -331,6 +328,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
     // Propagate corrected errors to parameters objects
     minim.applyCovarianceMatrix(matC);
   }
+#endif
 
   if (_useMINOS > 0)
   {
