@@ -81,8 +81,8 @@ IF(${AnalysisBase_FOUND})
   atlas_add_library( quickFitLib
     ${quickFitHeaders} ${quickFitSources} ${quickFitLibCintDict}
     PUBLIC_HEADERS inc
-    PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
-    PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES}
+    PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS} ${RooFitExtensions_INCLUDE_DIRS} 
+    PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} 
   )
 
   set(CONF_INCLUDE_DIRS "${CMAKE_CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CMAKE_CURRENT_SOURCE_DIR}/quickFit" )
