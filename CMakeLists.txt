@@ -42,10 +42,10 @@ include_directories(${Boost_INCLUDE_DIRS})
 
 set(quickFitHeaders "")
 set(quickFitSources "")
-set(quickLinkDef inc/LinkDef.h)
+set(quickLinkDef ${CMAKE_CURRENT_SOURCE_DIR}/inc/LinkDef.h)
 
 if(NOT EXISTS ${quickLinkDef})
-  message(FATAL_ERROR "LinkDef.h not found in  ${CMAKE_CURRENT_SOURCE_DIR}/inc/")
+  message(FATAL_ERROR "${quickLinkDef} not found")
 endif()
 
 file(GLOB incPaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} inc/*)
