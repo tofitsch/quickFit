@@ -2,13 +2,9 @@
 # Package: quickFit ##############################################################################
 cmake_minimum_required( VERSION 3.1 )
 
-cmake_policy(SET CMP0079 NEW)
-
-message(${CMAKE_SOURCE_DIR} ${CMAKE_CMAKE_CURRENT_SOURCE_DIR})
-
-# Declare the package name:
-if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CMAKE_CURRENT_SOURCE_DIR)
-  project( quickFit )
+# Declare the package name only if 'project()' has not been called yet.
+if(NOT DEFINED PROJECT_NAME)
+  project(quickFit)
   set(HAS_PARENT 0)
 else()
   set(HAS_PARENT 1)
