@@ -10,6 +10,9 @@ else()
   set(HAS_PARENT 1)
 endif()
 
+option(REQUIRE_ROOFITEXTENSIONS "Require RooFitExtensions (only disable if using the old HCombRoot releases)" ON)
+
+
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
@@ -39,7 +42,7 @@ include_directories(${Boost_INCLUDE_DIRS})
 
 set(quickFitHeaders "")
 set(quickFitSources "")
-set(quickLinkDef ${CMAKE_CURRENT_SOURCE_DIR}/inc/LinkDef.h)
+set(quickLinkDef inc/LinkDef.h)
 
 if(NOT EXISTS ${quickLinkDef})
   message(FATAL_ERROR "LinkDef.h not found in  ${CMAKE_CURRENT_SOURCE_DIR}/inc/")
@@ -114,16 +117,17 @@ IF(${AnalysisBase_FOUND})
   endforeach() 
   
 else()
-  if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/RooFitExtensions)
-    add_subdirectory(RooFitExtensions)
+  if(REQUIRE_ROOFITEXTENSIONS)
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/RooFitExtensions)
+      add_subdirectory(RooFitExtensions)
+    endif()
+    find_package(RooFitExtensions REQUIRED CONFIG PATHS ${PROJECT_SOURCE_DIR}/cmake ${CMAKE_BINARY_DIR} ${PROJECT_SOURCE_DIR}/RooFitExtensions)
+    include_directories(${RooFitExtensions_INCLUDE_DIRS})
+    link_directories(${RooFitExtensions_LIBRARY_DIRS})
+  else()
+    message(STATUS "Skipping RooFitExtensions.")
   endif()
 
-
-  # require RooFitExtensions
-  find_package(RooFitExtensions REQUIRED CONFIG PATHS ${PROJECT_SOURCE_DIR}/cmake ${CMAKE_BINARY_DIR} ${PROJECT_SOURCE_DIR}/RooFitExtensions)
-  include_directories(${RooFitExtensions_INCLUDE_DIRS})
-  link_directories(${RooFitExtensions_LIBRARY_DIRS})
-  
   # generate the dictionary source code
   message(${quickLinkDef})
   ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})
