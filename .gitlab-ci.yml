@@ -15,7 +15,7 @@ stages:
     - cvmfs
 
 .atlasroot: &atlasroot
-  <<: *cvmfs7
+  <<: *cvmfs9
   before_script:
     - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.cern.ch/atlas_higgs_combination/software/RooFitExtensions.git
     - set +e && source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh; set -e
