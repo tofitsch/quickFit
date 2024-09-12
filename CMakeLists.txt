@@ -2,7 +2,7 @@
 # Package: quickFit ##############################################################################
 cmake_minimum_required( VERSION 3.1 )
 
-set(BUILD_SHARED_LIBS ON)
+cmake_policy(SET CMP0079 NEW)
 
 # Declare the package name:
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CMAKE_CURRENT_SOURCE_DIR)
