@@ -1,5 +1,5 @@
 #include "utils.h"
-#include "RooFitExtensions/RooStarMomentMorph.h"
+#include "RooStarMomentMorph.h"
 
 #include "spdlog/spdlog.h"
 
