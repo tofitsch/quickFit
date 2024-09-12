@@ -42,15 +42,15 @@ include_directories(${Boost_INCLUDE_DIRS})
 
 set(quickFitHeaders "")
 set(quickFitSources "")
-set(quickLinkDef ${CMAKE_CURRENT_SOURCE_DIR}/inc/LinkDef.h)
+set(quickLinkDef src/LinkDef.h)
 
 if(NOT EXISTS ${quickLinkDef})
   message(FATAL_ERROR "${quickLinkDef} not found")
 endif()
 
 file(GLOB incPaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} inc/*)
-file(GLOB srcPaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} src/*)
-file(GLOB exePaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*)
+file(GLOB srcPaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} src/*.cxx)
+file(GLOB exePaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*.cxx)
 
 foreach (_incPath ${incPaths})
 	get_filename_component(_incName ${_incPath} NAME)
