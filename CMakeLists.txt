@@ -1,6 +1,8 @@
 ##################################################################################################
 # Package: quickFit ##############################################################################
 cmake_minimum_required( VERSION 3.1 )
+set(CMAKE_MACOSX_RPATH 1)
+cmake_policy(SET CMP0028 NEW)
 
 # Declare the package name only if 'project()' has not been called yet.
 if(NOT DEFINED PROJECT_NAME)
@@ -11,18 +13,6 @@ else()
 endif()
 
 option(REQUIRE_ROOFITEXTENSIONS "Require RooFitExtensions (only disable if using the old HCombRoot releases)" ON)
-
-
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
-  set(CMAKE_INSTALL_PREFIX ${PROJECT_SOURCE_DIR} CACHE PATH "..." FORCE)
-endif()
-set(CMAKE_INSTALL_LIBDIR ${CMAKE_INSTALL_PREFIX}/lib)
-
-file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
-file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
 
 # You need to tell CMake where to find the ROOT installation. This can be done in a number of ways:
 #   - ROOT built with classic configure/make use the provided $ROOTSYS/etc/cmake/FindROOT.cmake
@@ -54,6 +44,9 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/inc ${CMAKE_CURRENT_SOURCE_DIR})
 # check if we are in an ATLAS environment
 find_package( AnalysisBase QUIET)      
 IF(${AnalysisBase_FOUND})
+  # this section reflects the standard ASG way of configuring CMake
+  # it is executed when compiling within an ASG environment
+
   IF(NOT ${HAS_PARENT})
     atlas_ctest_setup() # Set up the project:
     atlas_project( quickFit 1.0.0
@@ -64,39 +57,47 @@ IF(${AnalysisBase_FOUND})
     install( FILES ${CMAKE_BINARY_DIR}/${ATLAS_PLATFORM}/env_setup.sh    DESTINATION . )
 
     # Set up the usage of CPack:
-     set(CMAKE_INSTALL_PREFIX /InstallArea/${ATLAS_PLATFORM}/)
+    set(CMAKE_INSTALL_PREFIX /InstallArea/${ATLAS_PLATFORM}/)
     atlas_cpack_setup()
   ENDIF()
 
   # register this as a package to ASG
   atlas_subdir( quickFit )
-
+  atlas_depends_on_subdirs ( PUBLIC RooFitExtensions )
+  
   set(INSTTARG quickFitLib)
-  # this section reflects the standard ASG way of configuring CMake
-  # it is executed when compiling within an ASG environment
+  find_package( GTest )  
   set(CMAKE_INSTALL_PREFIX /InstallArea/${ATLAS_PLATFORM})
   atlas_add_root_dictionary( quickFitLib quickFitLibCintDict
     ROOT_HEADERS ${quickFitHeaders} ${quickLinkDef}
     EXTERNAL_PACKAGES ROOT )
-  atlas_add_library( quickFitLib
-    ${quickFitHeaders} ${quickFitSources} ${quickFitLibCintDict}
+  atlas_add_library( quickFitLib quickFitLibCintDict
+    ${quickFitHeaders} ${quickFitSources}
     PUBLIC_HEADERS inc
-    PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS} ${RooFitExtensions_INCLUDE_DIRS} 
-    PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} 
+    INCLUDE_DIRS ${RooFitExtensions_INCLUDE_DIRS} 
+    LINK_LIBRARIES RooFitExtensionsLib
+    PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
+    PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES} 
   )
-
-  set(CONF_INCLUDE_DIRS "${CMAKE_CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CMAKE_CURRENT_SOURCE_DIR}/quickFit" )
-  set(CONF_LIBRARY_DIRS "${PROJECT_BINARY_DIR}/${ATLAS_PLATFORM}/lib")
-  set(CONF_LIBRARIES    quickFitLib)
 
   foreach (_exePath ${quickFitExecs})
     get_filename_component(_exeName ${_exePath} NAME_WE)
     get_filename_component(_exeFile ${_exePath} NAME)
-    atlas_add_executable( ${_exeName} app/${_exeFile} LINK_LIBRARIES ${ROOT_LIBRARIES} quickFitLib Boost::program_options DESTINATION bin)
-    list(APPEND quickApp ${_exeName})
+    atlas_add_executable( ${_exeName} app/${_exeFile} LINK_LIBRARIES ${ROOT_LIBRARIES} quickFitLib Boost::program_options)
   endforeach() 
   
 else()
+  set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+  set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+  if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+    set(CMAKE_INSTALL_PREFIX ${PROJECT_SOURCE_DIR} CACHE PATH "..." FORCE)
+  endif()
+  set(CMAKE_INSTALL_LIBDIR ${CMAKE_INSTALL_PREFIX}/lib)
+  
+  file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
+  file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
+  
   if(REQUIRE_ROOFITEXTENSIONS)
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/RooFitExtensions)
       add_subdirectory(RooFitExtensions)
@@ -129,10 +130,10 @@ else()
   endforeach() 
 
   install(TARGETS quick LIBRARY DESTINATION lib)
-  
+  install(TARGETS ${quickApp} DESTINATION bin)  
 endif()
 
 enable_testing()
 
-install(TARGETS ${quickApp} DESTINATION bin)
+
 
