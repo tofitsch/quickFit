@@ -40,19 +40,15 @@ list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
 find_package( Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
 
+set(quickApp "")
+file(GLOB quickFitHeaders RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} inc/*.h)
+file(GLOB quickFitSources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} src/*.cxx)
+file(GLOB quickFitExecs RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*.cxx)
 set(quickLinkDef ${CMAKE_CURRENT_SOURCE_DIR}/src/LinkDef.h)
-
 if(NOT EXISTS ${quickLinkDef})
   message(FATAL_ERROR "${quickLinkDef} not found")
 endif()
 
-file(GLOB quickFitHeaders RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} inc/*.h)
-file(GLOB quickFitSources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} src/*.cxx)
-file(GLOB quickFitExecs RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*.cxx)
-
-set(quickApp "")
-
-# Loop over source code
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/inc ${CMAKE_CURRENT_SOURCE_DIR})
 
 # check if we are in an ATLAS environment
