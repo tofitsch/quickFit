@@ -39,10 +39,9 @@ include_directories(${Boost_INCLUDE_DIRS})
 
 set(quickFitHeaders "")
 set(quickFitSources "")
+set(quickLinkDef ${CMAKE_CURRENT_SOURCE_DIR}/inc/LinkDef.h)
 
-if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/inc/LinkDef.h)
-  set(quickLinkDef ${CMAKE_CURRENT_SOURCE_DIR}/inc/LinkDef.h)
-else()
+if(NOT EXISTS ${quickLinkDef})
   message(FATAL_ERROR "LinkDef.h not found in  ${CMAKE_CURRENT_SOURCE_DIR}/inc/")
 endif()
 
@@ -126,6 +125,7 @@ else()
   link_directories(${RooFitExtensions_LIBRARY_DIRS})
   
   # generate the dictionary source code
+  message(${quickLinkDef})
   ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})
   
   add_library( quick SHARED ${quickFitSources} G__quick.cxx )
