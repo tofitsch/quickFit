@@ -108,5 +108,5 @@ hcombroot_build:
     - mkdir build
     - cd build
     - export CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:${PWD}/cmake
-    - cmake .. -DCMAKE_MODULE_PATH=${ROOTSYS}/etc/cmake/ -DBOOST_ROOT=${ALRB_BOOST_ROOT} -DREQUIRE_ROOFITEXTENSIONS=OFF
+    - cmake .. -DCMAKE_MODULE_PATH=${ROOTSYS}/etc/cmake/ -DBOOST_ROOT=${ALRB_BOOST_ROOT} 
     - make
