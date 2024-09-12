@@ -4,6 +4,8 @@ cmake_minimum_required( VERSION 3.1 )
 
 cmake_policy(SET CMP0079 NEW)
 
+message(${CMAKE_SOURCE_DIR} ${CMAKE_CMAKE_CURRENT_SOURCE_DIR})
+
 # Declare the package name:
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CMAKE_CURRENT_SOURCE_DIR)
   project( quickFit )
