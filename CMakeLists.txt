@@ -130,6 +130,7 @@ else()
 
   # generate the dictionary source code
   message(${quickLinkDef})
+  message(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})  
   ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})
   
   add_library( quick SHARED ${quickFitSources} G__quick.cxx )
