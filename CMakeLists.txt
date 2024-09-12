@@ -42,7 +42,7 @@ include_directories(${Boost_INCLUDE_DIRS})
 
 set(quickFitHeaders "")
 set(quickFitSources "")
-set(quickLinkDef src/LinkDef.h)
+set(quickLinkDef ${CMAKE_CURRENT_SOURCE_DIR}/src/LinkDef.h)
 
 if(NOT EXISTS ${quickLinkDef})
   message(FATAL_ERROR "${quickLinkDef} not found")
@@ -52,20 +52,6 @@ file(GLOB incPaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} inc/*)
 file(GLOB srcPaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} src/*.cxx)
 file(GLOB exePaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*.cxx)
 
-foreach (_incPath ${incPaths})
-	get_filename_component(_incName ${_incPath} NAME)
-    	if(NOT ${_incName} MATCHES "LinkDef.h" AND NOT ${_incName} MATCHES "spdlog")
-    	       list(APPEND quickFitHeaders ${_incName})
-	endif()
-endforeach()
-
-foreach (_srcPath ${srcPaths})
-	get_filename_component(_srcName ${_srcPath} NAME)
-    	if(NOT ${_srcName} MATCHES "cintdictionary.cxx")
-    	       list(APPEND quickFitSources "src/${_srcName}")
-	endif()
-endforeach()
-      
 set(quickApp "")
 
 # Loop over source code
