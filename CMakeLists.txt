@@ -40,22 +40,20 @@ list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
 find_package( Boost REQUIRED COMPONENTS program_options )
 include_directories(${Boost_INCLUDE_DIRS})
 
-set(quickFitHeaders "")
-set(quickFitSources "")
 set(quickLinkDef ${CMAKE_CURRENT_SOURCE_DIR}/src/LinkDef.h)
 
 if(NOT EXISTS ${quickLinkDef})
   message(FATAL_ERROR "${quickLinkDef} not found")
 endif()
 
-file(GLOB incPaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} inc/*)
-file(GLOB srcPaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} src/*.cxx)
-file(GLOB exePaths RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*.cxx)
+file(GLOB quickFitHeaders RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} inc/*.h)
+file(GLOB quickFitSources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} src/*.cxx)
+file(GLOB quickFitExecs RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*.cxx)
 
 set(quickApp "")
 
 # Loop over source code
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/inc)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/inc ${CMAKE_CURRENT_SOURCE_DIR})
 
 # check if we are in an ATLAS environment
 find_package( AnalysisBase QUIET)      
@@ -95,7 +93,7 @@ IF(${AnalysisBase_FOUND})
   set(CONF_LIBRARY_DIRS "${PROJECT_BINARY_DIR}/${ATLAS_PLATFORM}/lib")
   set(CONF_LIBRARIES    quickFitLib)
 
-  foreach (_exePath ${exePaths})
+  foreach (_exePath ${quickFitExecs})
     get_filename_component(_exeName ${_exePath} NAME_WE)
     get_filename_component(_exeFile ${_exePath} NAME)
     atlas_add_executable( ${_exeName} app/${_exeFile} LINK_LIBRARIES ${ROOT_LIBRARIES} quickFitLib Boost::program_options DESTINATION bin)
