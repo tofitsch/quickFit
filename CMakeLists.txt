@@ -21,25 +21,33 @@ list(APPEND CMAKE_PREFIX_PATH $ENV{ROOTSYS})
 
 # require ROOT
 find_package( ROOT REQUIRED COMPONENTS RIO RooFitCore RooFit HistFactory RooStats MathCore Physics Minuit Foam XMLParser )
-FOREACH(incfile ${ROOT_USE_FILE})
-  include(${incfile})
-ENDFOREACH()
+include(${ROOT_USE_FILE})
+message("using ROOT use file ${ROOT_USE_FILE}")
+# Ensure ROOT_GENERATE_DICTIONARY is available
+if(NOT COMMAND ROOT_GENERATE_DICTIONARY)
+  message(FATAL_ERROR "ROOT_GENERATE_DICTIONARY macro not found.")
+endif()
+
+# set include directories
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/inc ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR} ${Boost_INCLUDE_DIRS})
+get_directory_property(incdirs INCLUDE_DIRECTORIES)
 
 # require Boost
 list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
 find_package( Boost REQUIRED COMPONENTS program_options )
-include_directories(${Boost_INCLUDE_DIRS})
 
+# glob the sources
 set(quickApp "")
 file(GLOB quickFitHeaders RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} inc/*.h)
 file(GLOB quickFitSources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} src/*.cxx)
 file(GLOB quickFitExecs RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*.cxx)
-set(quickLinkDef ${CMAKE_CURRENT_SOURCE_DIR}/src/LinkDef.h)
-if(NOT EXISTS ${quickLinkDef})
+
+# set and check the linkdef file
+set(quickLinkDef "src/LinkDef.h")
+find_file(linkFile ${quickLinkDef} HINTS ${incdirs})
+if(NOT EXISTS ${linkFile})
   message(FATAL_ERROR "${quickLinkDef} not found")
 endif()
-
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/inc ${CMAKE_CURRENT_SOURCE_DIR})
 
 # check if we are in an ATLAS environment
 find_package( AnalysisBase QUIET)      
@@ -103,7 +111,7 @@ else()
       add_subdirectory(RooFitExtensions)
     endif()
     find_package(RooFitExtensions REQUIRED CONFIG PATHS ${PROJECT_SOURCE_DIR}/cmake ${CMAKE_BINARY_DIR} ${PROJECT_SOURCE_DIR}/RooFitExtensions)
-    include_directories(${RooFitExtensions_INCLUDE_DIRS})
+    include_directories(${RooFitExtensions_INCLUDE_DIRS} ${incdirs})
     link_directories(${RooFitExtensions_LIBRARY_DIRS})
   else()
     message(STATUS "Skipping RooFitExtensions.")
@@ -111,23 +119,21 @@ else()
 
   # generate the dictionary source code
   message(${quickLinkDef})
-  message(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})  
-  ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})
+  message(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})
   
   add_library( quick SHARED ${quickFitSources} G__quick.cxx )
-  
-  # Build library
   target_link_libraries( quick ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} )
+  ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})
   
-  # Build executables  
-  foreach (_exePath ${exePaths})
+  # Build executables
+  foreach (_exePath ${quickFitExecs})
     get_filename_component(_exeName ${_exePath} NAME_WE)
     get_filename_component(_exeFile ${_exePath} NAME)
     add_executable( ${_exeName} app/${_exeFile} )
     set_target_properties( ${_exeName} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
     target_link_libraries( ${_exeName} quick Boost::program_options )
     list(APPEND quickApp ${_exeName})
-  endforeach() 
+  endforeach()
 
   install(TARGETS quick LIBRARY DESTINATION lib)
   install(TARGETS ${quickApp} DESTINATION bin)  
