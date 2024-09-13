@@ -89,7 +89,6 @@ atlstats_build:
 analysisbase_build:
   <<: *analysisbase
   <<: *build
-  allow_failure: true 
 
 latestroot_build:
   <<: *latestroot
@@ -102,7 +101,6 @@ atlasroot_build:
 hcombroot_build:
   <<: *hcombroot
   <<: *build
-  allow_failure: true
   script:
     - mkdir build
     - cd build

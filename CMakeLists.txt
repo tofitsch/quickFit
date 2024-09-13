@@ -74,7 +74,7 @@ IF(${AnalysisBase_FOUND})
   atlas_add_library( quickFitLib quickFitLibCintDict
     ${quickFitHeaders} ${quickFitSources}
     PUBLIC_HEADERS inc
-    INCLUDE_DIRS ${RooFitExtensions_INCLUDE_DIRS} 
+    INCLUDE_DIRS inc ${RooFitExtensions_INCLUDE_DIRS} 
     LINK_LIBRARIES RooFitExtensionsLib
     PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
     PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES} 
