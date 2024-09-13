@@ -71,16 +71,21 @@ IF(${AnalysisBase_FOUND})
   atlas_add_root_dictionary( quickFitLib quickFitLibCintDict
     ROOT_HEADERS ${quickFitHeaders} ${quickLinkDef}
     EXTERNAL_PACKAGES ROOT )
+
   atlas_add_library( quickFitLib quickFitLibCintDict
     ${quickFitHeaders} ${quickFitSources}
-    SHARED
     PUBLIC_HEADERS inc
-    INCLUDE_DIRS inc ${RooFitExtensions_INCLUDE_DIRS} 
+    INCLUDE_DIRS 
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/inc>
+    $<INSTALL_INTERFACE:include>
+    ${RooFitExtensions_INCLUDE_DIRS}
     LINK_LIBRARIES RooFitExtensionsLib
-    PRIVATE_INCLUDE_DIRS ${ROOT_INCLUDE_DIRS}
-    PRIVATE_LINK_LIBRARIES ${ROOT_LIBRARIES} 
+    PRIVATE_INCLUDE_DIRS 
+    ${ROOT_INCLUDE_DIRS}
+    PRIVATE_LINK_LIBRARIES 
+    ${ROOT_LIBRARIES}
   )
-
+  
   foreach (_exePath ${quickFitExecs})
     get_filename_component(_exeName ${_exePath} NAME_WE)
     get_filename_component(_exeFile ${_exePath} NAME)
