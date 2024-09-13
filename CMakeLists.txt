@@ -73,6 +73,7 @@ IF(${AnalysisBase_FOUND})
     EXTERNAL_PACKAGES ROOT )
   atlas_add_library( quickFitLib quickFitLibCintDict
     ${quickFitHeaders} ${quickFitSources}
+    SHARED
     PUBLIC_HEADERS inc
     INCLUDE_DIRS inc ${RooFitExtensions_INCLUDE_DIRS} 
     LINK_LIBRARIES RooFitExtensionsLib
