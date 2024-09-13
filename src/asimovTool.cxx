@@ -1,5 +1,7 @@
 #include "asimovTool.h"
 
+#include "RooFitExtensions/IteratorCompat.h"
+
 TString asimovTool::RAW = "raw";
 TString asimovTool::FIT = "fit";
 TString asimovTool::RESET = "reset";
@@ -37,30 +39,30 @@ void asimovTool::generateAsimov(ModelConfig *mc, TString dataName)
       vector<TString> varList = auxUtils::splitString(_asimovSetups[iAsimov], ',');
       bool validSetup = true;
       TString badSetup = "";
-      for (vector<TString>::iterator var = varList.begin(); var != varList.end(); ++var)
+      for (auto var : varList)
       {
-        if (!var->Contains("="))
+        if (!var.Contains("="))
         {
           validSetup = false;
-          badSetup = *var;
+          badSetup = var;
           break;
         }
 
-        TString varName = (*var)(0, var->First('='));
+        TString varName = var(0, var.First('='));
         if (!w->var(varName))
         {
           validSetup = false;
-          badSetup = *var;
+          badSetup = var;
           break;
         }
 
-        TString varRange = (*var)(var->First('=') + 1, var->Length());
+        TString varRange = var(var.First('=') + 1, var.Length());
         if (!varRange.Contains('_'))
         {
           if (!varRange.IsFloat())
           {
             validSetup = false;
-            badSetup = *var;
+            badSetup = var;
             break;
           }
           cout << "\tREGTEST: Fixing variable " << varName << " to " << varRange << endl;
@@ -74,7 +76,7 @@ void asimovTool::generateAsimov(ModelConfig *mc, TString dataName)
           if (varSetup.size() != 3 || !varSetup[0].IsFloat() || !varSetup[1].IsFloat() || !varSetup[2].IsFloat())
           {
             validSetup = false;
-            badSetup = *var;
+            badSetup = var;
             break;
           }
           cout << "\tREGTEST: Floating variable " << varName << " to " << Form("[%f, %f, %f]", varSetup[0].Atof(), varSetup[1].Atof(), varSetup[2].Atof()) << endl;
@@ -93,7 +95,7 @@ void asimovTool::generateAsimov(ModelConfig *mc, TString dataName)
          << endl;
     vector<TString> actionList = auxUtils::splitString(_asimovProfiles[iAsimov], ':');
 
-    for (vector<TString>::iterator act = actionList.begin(); act != actionList.end(); ++act)
+    for (auto act : actionList)
     {
       TString action = *act;
       // Do fit
@@ -118,12 +120,12 @@ void asimovTool::generateAsimov(ModelConfig *mc, TString dataName)
       {
         vector<TString> fixedVarList = auxUtils::splitString(fixedVar, ',');
         const RooArgSet *poi = mc->GetParametersOfInterest();
-        for (vector<TString>::iterator fixed = fixedVarList.begin(); fixed != fixedVarList.end(); ++fixed)
+        for (auto fixed : fixedVarList)
         {
-          if (poi->find(*fixed))
+          if (poi->find(fixed))
             continue;
           // cout<<"\tREGTEST: Releasing variable "<<*fixed<<endl;
-          w->var(*fixed)->setConstant(false);
+          w->var(fixed)->setConstant(false);
           // w->var(*fixed)->Print();
         }
         fixedVar = "";
@@ -141,9 +143,9 @@ void asimovTool::generateAsimov(ModelConfig *mc, TString dataName)
       {
         RooArgSet *constraints = mc->GetPdf()->getAllConstraints(*mc->GetObservables(), *const_cast<RooArgSet *>(mc->GetNuisanceParameters()));
         RooArgSet nuisSyst;
-        for (auto it = constraints->begin(); it != constraints->end(); ++it)
+        for (auto it : *constraints)
         {
-          RooAbsPdf *parg = dynamic_cast<RooAbsPdf *>(*it);
+          RooAbsPdf *parg = dynamic_cast<RooAbsPdf *>(it);
           RooArgSet *nuisSet = parg->getObservables(*mc->GetNuisanceParameters());
           if (nuisSet->getSize() == 1)
           {
@@ -236,9 +238,9 @@ void asimovTool::matchGlob(ModelConfig *mc)
   if (prod == 0)
     throw std::runtime_error("AsimovUtils: the nuisance pdf is not a RooProdPdf!");
 
-  for (auto it1 = prod->pdfList().begin(); it1 != prod->pdfList().end(); it1++)
+  for (auto it1 : prod->pdfList())
   {
-    RooAbsPdf *cterm = dynamic_cast<RooAbsPdf *>(*it1);
+    RooAbsPdf *cterm = dynamic_cast<RooAbsPdf *>(it1);
 
     if (!cterm)
       throw std::logic_error("AsimovUtils: a factor of the nuisance pdf is not a Pdf!");
@@ -268,9 +270,9 @@ void asimovTool::matchGlob(ModelConfig *mc)
     }
     else
     {
-      for (auto it2 = cpars->begin(); it2 != cpars->end(); it2++)
+      for (auto it2 : *cpars)
       {
-        RooRealVar *rrv2 = dynamic_cast<RooRealVar *>(*it2);
+        RooRealVar *rrv2 = dynamic_cast<RooRealVar *>(it2);
 
         if (rrv2 != 0 && !rrv2->isConstant())
         {
@@ -321,9 +323,9 @@ void asimovTool::matchGlob(ModelConfig *mc)
       cterm->leafNodeServerList(&leaves);
       RooAbsReal *match2 = 0;
 
-      for (auto it3 = leaves.begin(); it3 != leaves.end(); ++it3)
+      for (auto it3 : leaves)
       {
-        RooAbsReal *rar = dynamic_cast<RooAbsReal *>(*it3);
+        RooAbsReal *rar = dynamic_cast<RooAbsReal *>(it3);
 
         if (rar == 0 || rar == match || rar == &rrv)
           continue;
@@ -367,9 +369,9 @@ void asimovTool::resetNuis(ModelConfig *mc)
   if (prod == 0)
     throw std::runtime_error("AsimovUtils: the nuisance pdf is not a RooProdPdf!");
 
-  for (auto it1 = prod->pdfList().begin(); it1 != prod->pdfList().end(); ++it1)
+  for (auto it1 : prod->pdfList())
   {
-    RooAbsPdf *cterm = dynamic_cast<RooAbsPdf *>(*it1);
+    RooAbsPdf *cterm = dynamic_cast<RooAbsPdf *>(it1);
 
     if (!cterm)
       throw std::logic_error("AsimovUtils: a factor of the nuisance pdf is not a Pdf!");
@@ -399,9 +401,9 @@ void asimovTool::resetNuis(ModelConfig *mc)
     }
     else
     {
-      for (auto it2 = cpars->begin(); it2 != cpars->end(); ++it2)
+      for (auto it2 : *cpars)
       {
-        RooRealVar *rrv2 = dynamic_cast<RooRealVar *>(*it2);
+        RooRealVar *rrv2 = dynamic_cast<RooRealVar *>(it2);
 
         if (rrv2 != 0 && !rrv2->isConstant())
         {
