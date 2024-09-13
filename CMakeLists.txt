@@ -28,10 +28,6 @@ if(NOT COMMAND ROOT_GENERATE_DICTIONARY)
   message(FATAL_ERROR "ROOT_GENERATE_DICTIONARY macro not found.")
 endif()
 
-# set include directories
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/inc ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR} ${Boost_INCLUDE_DIRS})
-get_directory_property(incdirs INCLUDE_DIRECTORIES)
-
 # require Boost
 list(APPEND CMAKE_PREFIX_PATH $ENV{BOOST_HOME})
 find_package( Boost REQUIRED COMPONENTS program_options )
@@ -44,10 +40,6 @@ file(GLOB quickFitExecs RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*.cxx)
 
 # set and check the linkdef file
 set(quickLinkDef "src/LinkDef.h")
-find_file(linkFile ${quickLinkDef} HINTS ${incdirs})
-if(NOT EXISTS ${linkFile})
-  message(FATAL_ERROR "${quickLinkDef} not found")
-endif()
 
 # check if we are in an ATLAS environment
 find_package( AnalysisBase QUIET)      
@@ -117,10 +109,11 @@ else()
     message(STATUS "Skipping RooFitExtensions.")
   endif()
 
+  # set include directories
+  include_directories(${CMAKE_CURRENT_SOURCE_DIR}/inc ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR} ${Boost_INCLUDE_DIRS})
+  get_directory_property(incdirs INCLUDE_DIRECTORIES) 
+
   # generate the dictionary source code
-  message(${quickLinkDef})
-  message(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})
-  
   add_library( quick SHARED ${quickFitSources} G__quick.cxx )
   target_link_libraries( quick ${ROOT_LIBRARIES} ${RooFitExtensions_LIBRARIES} )
   ROOT_GENERATE_DICTIONARY(G__quick ${quickFitHeaders} LINKDEF ${quickLinkDef})
@@ -131,7 +124,7 @@ else()
     get_filename_component(_exeFile ${_exePath} NAME)
     add_executable( ${_exeName} app/${_exeFile} )
     set_target_properties( ${_exeName} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-    target_link_libraries( ${_exeName} quick Boost::program_options )
+    target_link_libraries( ${_exeName} quick ${ROOT_LIBRARIES} Boost::program_options ${RooFitExtensions_LIBRARIES})
     list(APPEND quickApp ${_exeName})
   endforeach()
 

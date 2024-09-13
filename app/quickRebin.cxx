@@ -3,6 +3,7 @@
 #include "RooStatsHead.h"
 
 #include <boost/program_options.hpp>
+#include <RooFitExtensions/IteratorCompat.h>
 
 #include "auxUtils.h"
 #include "utils.h"
@@ -102,11 +103,11 @@ int main(int argc, char **argv)
   std::map<std::string, RooDataSet *> m_dataMap;
   RooArgSet m_obsAndWgt;
 
-  for (auto it = mc->GetObservables()->begin(); it != mc->GetObservables()->end(); ++it)
+  for (auto it : *mc->GetObservables())
   {
-    if (std::string((*it)->ClassName()) != std::string("RooRealVar"))
+    if (std::string((it)->ClassName()) != std::string("RooRealVar"))
       continue;
-    m_obsAndWgt.add(**it);
+    m_obsAndWgt.add(*it);
   }
 
   m_obsAndWgt.add(*weightVar);

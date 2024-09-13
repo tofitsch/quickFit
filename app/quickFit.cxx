@@ -3,6 +3,7 @@
 #include "RooStatsHead.h"
 
 #include <boost/program_options.hpp>
+#include <RooFitExtensions/IteratorCompat.h>
 
 #include "fitTool.h"
 #include "auxUtils.h"
@@ -303,9 +304,9 @@ int main( int argc, char** argv )
   spdlog::info("  Fit Summary of POIs ({})", STATMSG.c_str());
   spdlog::info("------------------------------------------------");
 
-  for (auto it = fitPOIs.begin(); it != fitPOIs.end(); ++it)
+  for (auto it : fitPOIs)
   {
-    RooRealVar *POI = dynamic_cast<RooRealVar *>(*it);
+    RooRealVar *POI = dynamic_cast<RooRealVar *>(it);
     POI->Print();
   }
 
