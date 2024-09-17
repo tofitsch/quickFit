@@ -1,5 +1,4 @@
 /* Add your custom classes in this file */
-/* Remember also to modify inc/rooCommon.h */
 #ifdef __CINT__
 
 #pragma link off all globals;

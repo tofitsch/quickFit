@@ -1,5 +1,7 @@
 #include "fitTool.h"
 
+#include "RooFitExtensions/IteratorCompat.h"
+
 #include "spdlog/spdlog.h"
 
 fitTool::fitTool()
@@ -72,18 +74,18 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
   }
   else
   {
-    for (auto it = model.GetParametersOfInterest()->begin(); it != model.GetParametersOfInterest()->end(); ++it)
+    for (auto it : *model.GetParametersOfInterest())
     {
-      RooRealVar *v = dynamic_cast<RooRealVar *>(*it);
+      RooRealVar *v = dynamic_cast<RooRealVar *>(it);
       if (!v)
       {
-        errors << "ERROR: parameter of interest " << (*it)->GetName() << " is a " << (*it)->ClassName() << " and not a RooRealVar\n";
+        errors << "ERROR: parameter of interest " << it->GetName() << " is a " << it->ClassName() << " and not a RooRealVar\n";
         ok = false;
         continue;
       }
       if (!pdf->dependsOn(*v))
       {
-        errors << "ERROR: pdf does not depend on parameter of interest " << (*it)->GetName() << "\n";
+        errors << "ERROR: pdf does not depend on parameter of interest " << it->GetName() << "\n";
         ok = false;
         continue;
       }
@@ -94,25 +96,25 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
   // Check model nuisance parameters
   if (model.GetNuisanceParameters() != 0)
   {
-    for (auto it = model.GetNuisanceParameters()->begin(); it != model.GetNuisanceParameters()->end(); ++it)
+    for (auto it : *model.GetNuisanceParameters())
     {
-      RooRealVar *v = dynamic_cast<RooRealVar *>(*it);
+      RooRealVar *v = dynamic_cast<RooRealVar *>(it);
       if (!v)
       {
-        errors << "ERROR: nuisance parameter " << (*it)->GetName() << " is a " << (*it)->ClassName() << " and not a RooRealVar\n";
+        errors << "ERROR: nuisance parameter " << it->GetName() << " is a " << it->ClassName() << " and not a RooRealVar\n";
         ok = false;
         continue;
       }
       if (v->isConstant())
       {
-        errors << "ERROR: nuisance parameter " << (*it)->GetName() << " is constant\n";
+        errors << "ERROR: nuisance parameter " << it->GetName() << " is constant\n";
         ok = false;
         continue;
       }
       if (!pdf->dependsOn(*v))
       {
-        errors << "WARNING: pdf does not depend on nuisance parameter, removing " << (*it)->GetName() << "\n";
-        const_cast<RooArgSet *>(model.GetNuisanceParameters())->remove(**it);
+        errors << "WARNING: pdf does not depend on nuisance parameter, removing " << it->GetName() << "\n";
+        const_cast<RooArgSet *>(model.GetNuisanceParameters())->remove(*it);
         continue;
       }
       allowedToFloat.add(*v);
@@ -122,24 +124,24 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
   // check model global observables
   if (model.GetGlobalObservables() != 0)
   {
-    for (auto it = model.GetGlobalObservables()->begin(); it != model.GetGlobalObservables()->end(); ++it)
+    for (auto it : *model.GetGlobalObservables())
     {
-      RooRealVar *v = dynamic_cast<RooRealVar *>(*it);
+      RooRealVar *v = dynamic_cast<RooRealVar *>(it);
       if (!v)
       {
         ok = false;
-        errors << "ERROR: global observable " << (*it)->GetName() << " is a " << (*it)->ClassName() << " and not a RooRealVar\n";
+        errors << "ERROR: global observable " << it->GetName() << " is a " << it->ClassName() << " and not a RooRealVar\n";
         continue;
       }
       if (!v->isConstant())
       {
         ok = false;
-        errors << "ERROR: global observable " << (*it)->GetName() << " is not constant\n";
+        errors << "ERROR: global observable " << it->GetName() << " is not constant\n";
         continue;
       }
       if (!pdf->dependsOn(*v))
       {
-        errors << "WARNING: pdf does not depend on global observable " << (*it)->GetName() << "\n";
+        errors << "WARNING: pdf does not depend on global observable " << it->GetName() << "\n";
         continue;
       }
     }
@@ -147,13 +149,13 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
 
   // check the rest of the pdf
   std::unique_ptr<RooArgSet> params(pdf->getParameters(*model.GetObservables()));
-  for (auto it = params->begin(); it != params->end(); ++it)
+  for (auto it : *params)
   {
-    if ((*it)->isConstant() || allowedToFloat.contains(**it))
+    if (it->isConstant() || allowedToFloat.contains(*it))
       continue;
-    if ((*it)->getAttribute("flatParam"))
+    if (it->getAttribute("flatParam"))
       continue;
-    errors << "WARNING: pdf parameter " << (*it)->GetName() << " (type " << (*it)->ClassName() << ")"
+    errors << "WARNING: pdf parameter " << it->GetName() << " (type " << it->ClassName() << ")"
            << " is not allowed to float (it's not nuisance, poi, observable or global observable)\n";
   }
 
@@ -211,9 +213,9 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data)
     nllTree->Branch("status", &_status);
     nllTree->Branch("nll", &nllVal);
 
-    for (auto it = _paramList->begin(); it != _paramList->end(); ++it)
+    for (auto it : *_paramList)
     {
-      RooRealVar *POI = dynamic_cast<RooRealVar *>(*it);
+      RooRealVar *POI = dynamic_cast<RooRealVar *>(it);
       muMap[POI->GetName()] = POI->getVal();
       nllTree->Branch(POI->GetName(), &(muMap[POI->GetName()]));
 
@@ -228,9 +230,9 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data)
 
     if (_saveNP)
     {
-      for (auto it = mc->GetNuisanceParameters()->begin(); it != mc->GetNuisanceParameters()->end(); ++it)
+      for (auto it : *mc->GetNuisanceParameters())
       {
-        RooRealVar *NP = dynamic_cast<RooRealVar *>(*it);
+        RooRealVar *NP = dynamic_cast<RooRealVar *>(it);
         NPMap[NP->GetName()] = NP->getVal();
         nllTree->Branch(NP->GetName(), &(NPMap[NP->GetName()]));
       }
@@ -290,6 +292,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
   }
 
   // Copied from RooAbsPdf::fitTo()
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 22, 0)
   if (_doSumW2 == 1 && minim.getNPar() > 0)
   {
     spdlog::info("Evaluating SumW2 error...");
@@ -327,6 +330,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
     // Propagate corrected errors to parameters objects
     minim.applyCovarianceMatrix(matC);
   }
+#endif
 
   if (_useMINOS > 0)
   {
@@ -367,9 +371,9 @@ void fitTool::setBinnedLHAttr(ModelConfig *mc)
   RooWorkspace *w = mc->GetWS();
 
   RooArgSet funcs = w->allPdfs();
-  for (auto it = funcs.begin(); it != funcs.end(); ++it)
+  for (auto it : funcs)
   {
-    RooAbsPdf *v = dynamic_cast<RooAbsPdf *>(*it);
+    RooAbsPdf *v = dynamic_cast<RooAbsPdf *>(it);
     std::string name = v->GetName();
     if (v->IsA() == RooRealSumPdf::Class())
     {

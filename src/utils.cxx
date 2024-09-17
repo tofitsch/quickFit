@@ -1,5 +1,6 @@
 #include "utils.h"
 #include "RooFitExtensions/RooStarMomentMorph.h"
+#include "RooFitExtensions/IteratorCompat.h"
 
 #include "spdlog/spdlog.h"
 
@@ -30,12 +31,11 @@ void utils::collectEverything(ModelConfig *mc, RooArgSet *set)
 
 void utils::fixRooStarCache(RooWorkspace *ws)
 {
-  for (auto it = ws->components().begin(); it != ws->components().end(); ++it)
+  for (auto it : ws->components())
   {
-    RooAbsArg *arg = *it;
-    if (arg->IsA() == RooStarMomentMorph::Class())
+    if (it->IsA() == RooStarMomentMorph::Class())
     {
-      ((RooStarMomentMorph *)arg)->fixCache();
+      ((RooStarMomentMorph *)it)->fixCache();
     }
   }
 }
@@ -44,9 +44,9 @@ void utils::Reset(RooArgSet *original, RooArgSet *snapshot)
 {
   *original = *snapshot;
   // Still need to recover the ranges for variables
-  for (auto it = original->begin(); it != original->end(); ++it)
+  for (auto it : *original)
   {
-    RooRealVar *parg = dynamic_cast<RooRealVar *>(*it);
+    RooRealVar *parg = dynamic_cast<RooRealVar *>(it);
     RooRealVar *snapVar = dynamic_cast<RooRealVar *>(snapshot->find(parg->GetName()));
     parg->setRange(snapVar->getMin(), snapVar->getMax());
   }
@@ -85,13 +85,12 @@ RooRealVar *utils::setupPOI(ModelConfig *mc, const std::string _poiStr, RooArgSe
   {
     if (poiSetup.find('*') != std::string::npos)
     {
-      // poiStrs.erase(std::remove(poiStrs.begin(), poiStrs.end(), poiSetup), poiStrs.end());
       std::vector<std::string> poiTerms = auxUtils::Tokenize(poiSetup, "=");
       TString poiNameWild = (TString)poiTerms[0];
       RooAbsCollection *poiList = mc->GetWS()->allVars().selectByName(poiNameWild);
-      for (auto it = poiList->begin(); it != poiList->end(); ++it)
+      for (auto it : *poiList)
       {
-        RooRealVar *poi = dynamic_cast<RooRealVar *>(*it);
+        RooRealVar *poi = dynamic_cast<RooRealVar *>(it);
         TString poiName = poi->GetName();
         TString newSetup = poiTerms.size() > 1 ? poiName + "=" + poiTerms[1] : poiName;
         poiStrs.push_back(newSetup.Data());
@@ -217,9 +216,9 @@ void utils::fixNP(ModelConfig *mc, const std::string _fixNPStr)
   for (unsigned int inp(0); inp < fixNPStrs.size(); inp++)
   {
     RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName(fixNPStrs[inp].c_str());
-    for (auto it = fixNPs->begin(); it != fixNPs->end(); ++it)
+    for (auto it : *fixNPs)
     {
-      RooRealVar *NP = dynamic_cast<RooRealVar *>(*it);
+      RooRealVar *NP = dynamic_cast<RooRealVar *>(it);
       spdlog::info("---> Fixing nuisance parameter {} to value {}", NP->GetName(), NP->getVal());
       NP->setConstant(kTRUE);
     }
@@ -229,9 +228,9 @@ void utils::fixNP(ModelConfig *mc, const std::string _fixNPStr)
 void utils::fixAtt(ModelConfig *mc, const std::string _fixAttStr)
 {
   spdlog::info("Fixing nuisance parameters with attribute {}:", _fixAttStr.c_str());
-  for (auto it = mc->GetNuisanceParameters()->begin(); it != mc->GetNuisanceParameters()->end(); ++it)
+  for (auto it : *mc->GetNuisanceParameters())
   {
-    RooRealVar *NP = dynamic_cast<RooRealVar *>(*it);
+    RooRealVar *NP = dynamic_cast<RooRealVar *>(it);
     if (NP->getAttribute(_fixAttStr.c_str()))
     {
       spdlog::info("---> Fixing nuisance parameter {} to value {}", NP->GetName(), NP->getVal());

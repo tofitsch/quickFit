@@ -1,5 +1,7 @@
 #include "limitTool.h"
 
+#include "RooFitExtensions/IteratorCompat.h"
+
 #include "spdlog/spdlog.h"
 //////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////
@@ -176,9 +178,9 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   bool hasFailures = false;
   if (obs_status != 0 || med_status != 0 || asimov0_status != 0)
     hasFailures = true;
-  for (map<int, int>::iterator itr = N_status.begin(); itr != N_status.end(); itr++)
+  for (auto itr : N_status)
   {
-    if (itr->second != 0)
+    if (itr.second != 0)
       hasFailures = true;
   }
   if (hasFailures)
@@ -186,9 +188,9 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
     spdlog::error("--------------------------------");
     spdlog::error("Unresolved fit failures detected");
     spdlog::error("Asimov0:  {}", asimov0_status);
-    for (map<int, int>::iterator itr = N_status.begin(); itr != N_status.end(); itr++)
+    for (auto itr : N_status)
     {
-      spdlog::error("+{}sigma:  {}", itr->first, itr->second);
+      spdlog::error("+{}sigma:  {}", itr.first, itr.second);
     }
     spdlog::error("Median:   {}", med_status);
     spdlog::error("Observed: {}", obs_status);
@@ -385,9 +387,9 @@ double limitTool::getLimit(RooAbsReal *nll, double initial_guess)
     }
 
     double corr = damping_factor * (mu_guess - findCrossing(sigma_guess, sigma_b, muhat));
-    for (map<double, double>::iterator itr = guess_to_corr.begin(); itr != guess_to_corr.end(); itr++)
+    for (auto itr : guess_to_corr)
     {
-      if (fabs(itr->first - (mu_guess - corr)) < direction * mu_guess * 0.02 && fabs(corr) > direction * mu_guess * precision)
+      if (fabs(itr.first - (mu_guess - corr)) < direction * mu_guess * 0.02 && fabs(corr) > direction * mu_guess * precision)
       {
         damping_factor *= 0.8;
         spdlog::info("Changing damping factor to {}, nrDamping = {}", damping_factor, nrDamping);
@@ -495,24 +497,24 @@ void limitTool::doPredictiveFit(RooAbsReal *nll, double mu1, double mu2, double 
 
   int counter = 0;
   loadSnapshot(nll, mu1);
-  for (auto it = nuis->begin(); it != nuis->end(); ++it)
+  for (auto it : *nuis)
   {
-    RooRealVar *var = dynamic_cast<RooRealVar *>(*it);
+    RooRealVar *var = dynamic_cast<RooRealVar *>(it);
     theta_mu1[counter++] = var->getVal();
   }
 
   counter = 0;
   loadSnapshot(nll, mu2);
-  for (auto it = nuis->begin(); it != nuis->end(); ++it)
+  for (auto it : *nuis)
   {
-    RooRealVar *var = dynamic_cast<RooRealVar *>(*it);
+    RooRealVar *var = dynamic_cast<RooRealVar *>(it);
     theta_mu2[counter++] = var->getVal();
   }
 
   counter = 0;
-  for (auto it = nuis->begin(); it != nuis->end(); ++it)
+  for (auto it : *nuis)
   {
-    RooRealVar *var = dynamic_cast<RooRealVar *>(*it);
+    RooRealVar *var = dynamic_cast<RooRealVar *>(it);
     double m = (theta_mu2[counter] - theta_mu1[counter]) / (mu2 - mu1);
     double b = theta_mu2[counter] - m * mu2;
     double theta_extrap = m * mu + b;
@@ -570,9 +572,9 @@ double limitTool::findCrossing(double sigma_obs, double sigma, double muhat)
     double dqmu_dmu = 2 * (mu_guess - muhat) / sigma_obs_extrap / sigma_obs_extrap - 2 * qmu * eps;
 
     double corr = damping_factor * (qmu - qmu95) / dqmu_dmu;
-    for (map<double, double>::iterator itr = guess_to_corr.begin(); itr != guess_to_corr.end(); itr++)
+    for (auto itr : guess_to_corr)
     {
-      if (fabs(itr->first - mu_guess) < direction * mu_guess * precision)
+      if (fabs(itr.first - mu_guess) < direction * mu_guess * precision)
       {
         damping_factor *= 0.8;
         if (verbose)
@@ -661,9 +663,9 @@ double limitTool::getQmu95(double sigma, double mu)
       }
 
       double corr = damping_factor * (calcCLs(qmu95_guess, sigma, mu) - target_CLs) / calcDerCLs(qmu95_guess, sigma, mu);
-      for (map<double, double>::iterator itr = guess_to_corr.begin(); itr != guess_to_corr.end(); itr++)
+      for (auto itr : guess_to_corr)
       {
-        if (fabs(itr->first - qmu95_guess) < 2 * qmu95_guess * precision)
+        if (fabs(itr.first - qmu95_guess) < 2 * qmu95_guess * precision)
         {
           damping_factor *= 0.8;
           if (verbose)
@@ -798,9 +800,9 @@ void limitTool::unfoldConstraints(RooArgSet &initial, RooArgSet &final, RooArgSe
     exit(1);
   }
 
-  for (auto it = initial.begin(); it != initial.end(); ++it)
+  for (auto it : initial)
   {
-    RooAbsPdf *pdf = dynamic_cast<RooAbsPdf *>(*it);
+    RooAbsPdf *pdf = dynamic_cast<RooAbsPdf *>(it);
     RooArgSet nuis_tmp = nuis;
     RooArgSet constraint_set(*pdf->getAllConstraints(obs, nuis_tmp, false));
     // if (constraint_set.getSize() > 1)
@@ -860,17 +862,17 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooAbsReal *conditioni
   int counter_tmp = 0;
   unfoldConstraints(constraint_set_tmp, constraint_set, mc_obs, mc_nuis_tmp, counter_tmp);
 
-  for (auto cIt = constraint_set.begin(); cIt != constraint_set.end(); ++cIt)
+  for (auto cIt : constraint_set)
   {
-    RooAbsArg *arg = *cIt;
+    RooAbsArg *arg = cIt;
     RooAbsPdf *pdf = (RooAbsPdf *)arg;
     if (!pdf)
       continue;
 
     RooRealVar *thisNui = NULL;
-    for (auto nIt = mc_nuis.begin(); nIt != mc_nuis.end(); ++nIt)
+    for (auto nIt : mc_nuis)
     {
-      RooAbsArg *nui_arg = *nIt;
+      RooAbsArg *nui_arg = nIt;
       if (pdf->dependsOn(*nui_arg))
       {
         thisNui = (RooRealVar *)nui_arg;
@@ -887,12 +889,12 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooAbsReal *conditioni
     components->remove(*pdf);
     if (components->getSize())
     {
-      for (auto it1 = components->begin(); it1 != components->end(); ++it1)
+      for (auto it1 : *components)
       {
-        RooAbsArg *arg1 = *it1;
-        for (auto it2 = components->begin(); it2 != components->end(); ++it2)
+        RooAbsArg *arg1 = it1;
+        for (auto it2 : *components)
         {
-          RooAbsArg *arg2 = *it2;
+          RooAbsArg *arg2 = it2;
           if (arg1 == arg2)
             continue;
           if (arg2->dependsOn(*arg1))
@@ -913,9 +915,9 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooAbsReal *conditioni
     }
 
     RooRealVar *thisGlob = NULL;
-    for (auto gIt = mc_globs.begin(); gIt != mc_globs.end(); ++gIt)
+    for (auto gIt : mc_globs)
     {
-      RooAbsArg *glob_arg = *gIt;
+      RooAbsArg *glob_arg = gIt;
       if (pdf->dependsOn(*glob_arg))
       {
         thisGlob = (RooRealVar *)glob_arg;
