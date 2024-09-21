@@ -515,3 +515,151 @@ double fitTool::minimizeHessePdf(RooAbsPdf *pdf)
 
   return 2 * nll.getVal();
 }
+void fitTool::findSigma(ModelConfig *mc, RooAbsData *data,RooRealVar* v)
+{
+  
+  
+  // Optimize intial values of parameters using saved Hesse pdf
+  // -----------------------------------------------------------------------------------------------------
+  setBinnedLHAttr(mc);
+  unique_ptr<RooAbsReal> nll(createNLL(mc, data));
+
+  minimize(nll.get(), mc);
+
+  RooAbsPdf *pdf = mc->GetPdf();
+  RooArgSet* vars = pdf->getVariables();
+  double sMinNll = nll->getVal();
+  RooStats::RemoveConstantParameters(vars);
+  vars->add(*v, kTRUE);
+  RooArgSet* snap = dynamic_cast<RooArgSet*>(vars->snapshot());
+  
+  double fNsigma = 1;
+  double fPrecision = 0.005;
+  double fEps = 1;
+  double val = v->getVal();
+  double err = fNsigma * v->getError();
+  double shi = findSigma(sMinNll, val+err, val, v, fNsigma, fPrecision, fEps, mc, data);
+  *vars = *snap;
+  double slo = findSigma(sMinNll, val-err, val, v, -fNsigma, fPrecision, fEps, mc, data);
+  *vars = *snap;
+  spdlog::info("*************************************************");
+  spdlog::info("1 sigma High {} ", shi);
+  spdlog::info("1 sigma Low {} ", slo);
+  spdlog::info("*************************************************");
+  v->setAsymError (std::isnan(slo)?1.0:slo, std::isnan(shi)?-1.0:shi);
+  v->Print();
+  nll.reset();
+ 
+}
+double fitTool::findSigma( double nll_min, double val_guess, double val_mle, RooRealVar* par, double nsigma, double precision, double fitTol,ModelConfig *mc, RooAbsData *data )
+{
+  const int maxiter = 25;
+  val_guess = UseLimits (par, val_guess);
+  int direction = nsigma>=0.0 ? +1 : -1;
+  int nDamping = 1;
+  double damping_factor = 1.0;
+  std::map<double,double> guess_to_corr;
+  double tmu = TMath::QuietNaN();
+
+  // RooLinkedList sFitCmdList(fFitCmdList);
+  // RooLinkedList sScanCmdList(fScanCmdList);
+  // RooLinkedList sNllCmdList(fNllCmdList);
+
+
+
+  if (precision <= 0.0) {
+    // RooFit default tolerance is 1.0.
+    double eps = 0.001 * (fitTol > 0.0 ? fitTol : 1.0);
+    precision = 5.0*eps / (nsigma*nsigma);
+  }
+
+  int iter = 0;
+  for (; iter < maxiter; iter++) {
+   // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") " << Form("Parameter %s %+gsigma iteration %d: start %g (MLE%+g)", par->GetName(), nsigma, iter+1, val_guess, val_guess-val_mle) << endl;
+    double val_pre = val_guess;
+
+    // RooArgSet* poiSet = dynamic_cast<RooArgSet*>(RooArgSet(*par).snapshot());
+    par->setVal(val_guess);
+    par->setConstant(1);
+    // dynamic_cast<RooRealVar*>(poiSet->first())->setConstant(1);
+    // const RooCmdArg& arg1 = Cond(*poiSet); scanCmdList.Add((TObject*)&arg1);
+    // const RooCmdArg& arg2 = ReuseNLL(1); scanCmdList.Add((TObject*)&arg2);
+    // const RooCmdArg& arg3 = Scan(0); scanCmdList.Add((TObject*)&arg3);
+   setBinnedLHAttr(mc);
+   unique_ptr<RooAbsReal> nll_tmp(createNLL(mc, data));
+
+    minimize(nll_tmp.get(), mc);
+    double nll = nll_tmp->getVal();
+    
+
+    tmu = 2.0 * (nll-nll_min);
+    double sigma_guess = fabs(val_guess-val_mle);
+    if (tmu > 0.01) sigma_guess /= sqrt(tmu);
+    else sigma_guess *= 10.0;  // protect against tmu<=0, and also don't move too far
+
+    double corr = damping_factor*(val_pre - val_mle - nsigma*sigma_guess);
+
+    for (std::map<double,double>::iterator iguess= guess_to_corr.begin(); iguess != guess_to_corr.end(); ++iguess) {
+      if (fabs(iguess->first - val_pre) < direction*val_pre*0.02) {
+        damping_factor *= 0.8;
+        // coutW(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") Changing damping factor to " << damping_factor << endl;
+        if (nDamping++ > 10) {
+          nDamping = 1;
+          damping_factor = 1.0;
+        }
+        corr *= damping_factor;
+        break;
+      }
+    }
+
+    // subtract off the difference in the new and damped correction
+    val_guess -= corr;
+    guess_to_corr[val_pre] = corr;
+    val_guess= UseLimits (par, val_guess);
+    double relprecision = precision*fabs(val_guess-val_mle);
+    double delta = val_guess-val_pre;
+
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") " << Form("%s %.3f (MLE%+.3f) -> %.3f (MLE%+.3f), change %+.3f, precision %.3f, -2lnL %.4f, sigma(guess) %.3f", par->GetName(), val_pre, val_pre-val_mle, val_guess, val_guess-val_mle, delta, relprecision, tmu, sigma_guess) << endl;
+
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") NLL:                 " << nll << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") delta(NLL):          " << nll-nll_min << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") nsigma*sigma(pre):   " << fabs(val_pre-val_mle) << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") sigma(guess):        " << sigma_guess << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") par(guess):          " << val_guess+corr << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") best-fit val:        " << val_mle << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") tmu:                 " << tmu << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") Precision:           " << direction*val_guess*precision << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") Correction:          " << -corr << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") nsigma*sigma(guess): " << fabs(val_guess-val_mle) << endl;
+    // cout << endl;
+
+    if (fabs(delta) <= relprecision) break;
+    nll_tmp.reset();
+  }
+  if (iter >= maxiter) {
+    cerr << "findSigma failed after " << iter << " iterations" << endl;
+    return TMath::QuietNaN();
+  }
+
+  double err= val_guess-val_mle;
+  //coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") " << Form("%s %+gsigma = %.3f at -2lnL = %.4f after %d iterations", par->GetName(), nsigma, err, tmu, iter+1) << endl;
+
+  // RooLinkedList fFitCmdList(sFitCmdList);
+  // RooLinkedList fScanCmdList(sScanCmdList);
+  // RooLinkedList fNllCmdList(sNllCmdList);
+
+  // cmdList = scanCmdList;
+
+  return err;
+}
+double fitTool::UseLimits(const RooRealVar* par, double val)
+{
+  if (val < par->getMin()) {
+    // coutP(ObjectHandling) << "ExtendedMinimizer::UseLimits(" << fName << ") " << Form("%s = %g limited by minimum at %g", par->GetName(), val, par->getMin()) << endl;
+    return par->getMin();
+  } else if (val > par->getMax()) {
+    // coutP(ObjectHandling) << "ExtendedMinimizer::UseLimits(" << fName << ") " << Form("%s = %g limited by maximum at %g", par->GetName(), val, par->getMax()) << endl;
+    return par->getMax();
+  }
+  return val;
+}

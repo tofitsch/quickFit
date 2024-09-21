@@ -23,6 +23,7 @@ public:
   static void setExtConstr(RooWorkspace *ws, const std::string _externalConstraint, RooArgSet* externalConstrSet);
   static void loadSnapshot(RooWorkspace *ws, const std::string _snapshot);
   static void prepareModel(ModelConfig *mc);
+  static void FindUniqueProdComponents( RooProdPdf* Pdf, RooArgSet& Components );
 };
 
 #endif

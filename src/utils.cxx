@@ -269,3 +269,35 @@ void utils::prepareModel(ModelConfig *mc)
   else
     spdlog::warn("ModelConfig does not provide any POI!");
 }
+void utils::FindUniqueProdComponents( RooProdPdf* Pdf, RooArgSet& Components ) {
+  static int counter = 0;
+  counter++;
+
+  if (counter > 50) {
+    // LOG(logERROR) << "FindUniqueProdComponents detected infinite loop. Please check.";
+    spdlog::error("FindUniqueProdComponents detected infinite loop. Please check.");
+    exit(1);
+  }
+
+  RooArgList pdfList = Pdf->pdfList();
+  if (pdfList.getSize() == 1) {
+    // LOG(logINFO) << "FindUniqueProdComponents " << pdfList.at(0)->GetName() << " is fundamental.";
+    spdlog::info("FindUniqueProdComponents {} is fundamental. " ,pdfList.at(0)->GetName());
+    Components.add(pdfList);
+  } else {
+    TIterator* pdfItr = pdfList.createIterator();
+    RooAbsArg* nextArg;
+    while ((nextArg = (RooAbsArg*)pdfItr->Next())) {
+      RooProdPdf* Pdf = (RooProdPdf*)nextArg;
+      if (string(Pdf->ClassName()) != "RooProdPdf") {
+        // LOG(logINFO) << "FindUniqueProdComponents " << Pdf->GetName() << " is no RooProdPdf. Adding it.";
+        spdlog::info("FindUniqueProdComponents {} is no RooProdPdf. Adding it. " , Pdf->GetName());
+        Components.add(*Pdf);
+        continue;
+      }
+      FindUniqueProdComponents(Pdf, Components);
+    }
+    delete pdfItr;
+  }
+  counter = 0;
+}
