@@ -66,6 +66,9 @@ public:
   RooAbsReal *createNLL(ModelConfig *mc, RooAbsData *data);                      // Construct NLL
   void createMultiGaus(ModelConfig *mc, RooFitResult *res);                      // Create multi-Gaussian from the hesse matrix
   double minimizeHessePdf(RooAbsPdf *pdf);                                       // Minimize the hesse pdf
+  double findSigma( double nll_min, double val_guess, double val_mle, RooRealVar* par, double nsigma, double precision, double fitTol,ModelConfig *mc, RooAbsData *data )    ;
+  void findSigma(ModelConfig *mc, RooAbsData *data,RooRealVar* v);
+  double UseLimits(const RooRealVar* par, double val);
 };
 
 #endif
