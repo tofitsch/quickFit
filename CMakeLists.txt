@@ -46,7 +46,7 @@ find_package( AnalysisBase QUIET)
 IF(${AnalysisBase_FOUND})
   # this section reflects the standard ASG way of configuring CMake
   # it is executed when compiling within an ASG environment
-
+  
   IF(NOT ${HAS_PARENT})
     atlas_ctest_setup() # Set up the project:
     atlas_project( quickFit 1.0.0
@@ -105,9 +105,6 @@ else()
   file(MAKE_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
   
   if(REQUIRE_ROOFITEXTENSIONS)
-    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/RooFitExtensions)
-      add_subdirectory(RooFitExtensions)
-    endif()
     find_package(RooFitExtensions REQUIRED CONFIG PATHS ${PROJECT_SOURCE_DIR}/cmake ${CMAKE_BINARY_DIR} ${PROJECT_SOURCE_DIR}/RooFitExtensions)
     include_directories(${RooFitExtensions_INCLUDE_DIRS} ${incdirs})
     link_directories(${RooFitExtensions_LIBRARY_DIRS})
@@ -129,13 +126,13 @@ else()
     get_filename_component(_exeName ${_exePath} NAME_WE)
     get_filename_component(_exeFile ${_exePath} NAME)
     add_executable( ${_exeName} app/${_exeFile} )
-    set_target_properties( ${_exeName} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    #set_target_properties( ${_exeName} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
     target_link_libraries( ${_exeName} quick ${ROOT_LIBRARIES} Boost::program_options ${RooFitExtensions_LIBRARIES})
     list(APPEND quickApp ${_exeName})
   endforeach()
 
-  install(TARGETS quick LIBRARY DESTINATION lib)
-  install(TARGETS ${quickApp} DESTINATION bin)  
+  install(TARGETS ${quickApp} DESTINATION bin) 
+  install(TARGETS quick LIBRARY DESTINATION lib) 
 endif()
 
 enable_testing()
