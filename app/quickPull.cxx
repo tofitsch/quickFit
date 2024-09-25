@@ -279,10 +279,7 @@ int main(int argc, char **argv)
   fitter->findSigma(mc, data, PullNp);
   RooArgSet everything_unconstrainfit;
 
-  for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar *POI = dynamic_cast<RooRealVar *>(it.Next());)
-  {
-    POI->Print();
-  }
+  fitPOIs.Print("V");
   double poi_hat = dynamic_cast<RooRealVar *>(fitPOIs.find(_pull_POI.c_str()))->getVal();
   // get prefit pull
 
@@ -299,11 +296,11 @@ int main(int argc, char **argv)
   RooArgSet tmpAllObservables2 = *tmpAllObservables;
   AllConstraints = tmpPdf->getAllConstraints(tmpAllObservables2, tmpAllNuisanceParameters2, kFALSE);
 
-  TIterator *ConstraintItrAll = AllConstraints->createIterator();
   RooAbsArg *nextConstraint;
   RooArgSet *tmpAllConstraints = new RooArgSet(AllConstraints->GetName());
-  while ((nextConstraint = (RooAbsArg *)ConstraintItrAll->Next()))
+  for (auto ConstraintItrAll : *AllConstraints)
   {
+    nextConstraint = ConstraintItrAll;
     if (nextConstraint->IsA() == RooProdPdf::Class())
     {
       RooArgSet thisComponents;
@@ -316,21 +313,21 @@ int main(int argc, char **argv)
     }
   }
 
-  TIterator *ConstraintItr = tmpAllConstraints->createIterator();
   bool foundConstraint = kFALSE;
-  while ((nextConstraint = (RooAbsArg *)ConstraintItr->Next()) && !foundConstraint)
+  for (auto ConstraintItr : *tmpAllConstraints)
   {
+    nextConstraint = ConstraintItr;
     if (nextConstraint->dependsOn(*nuip))
     {
       foundConstraint = kTRUE;
 
       // loop over global observables to match nuisance parameter and
       // global observable in case of a constrained nuisnace parameter
-      TIterator *GlobsItr = globs->createIterator();
       RooRealVar *nextGlobalObservable;
       bool foundGlobalObservable = kFALSE;
-      while ((nextGlobalObservable = (RooRealVar *)GlobsItr->Next()) && !foundGlobalObservable)
+      for (auto GlobsItr : *globs)
       {
+        nextGlobalObservable = dynamic_cast<RooRealVar *>(GlobsItr);
         if (nextConstraint->dependsOn(*nextGlobalObservable))
         {
           foundGlobalObservable = kTRUE;
@@ -343,15 +340,15 @@ int main(int argc, char **argv)
           if (nextConstraint->IsA() == RooGaussian::Class())
           {
             double oldSigmaVal = 1.0;
-            TIterator *ServerItr = nextConstraint->serverIterator();
-            RooRealVar *nextServer;
             bool foundSigma = kFALSE;
-            while ((nextServer = (RooRealVar *)ServerItr->Next()) && !foundSigma)
+            for (auto ServerItr : nextConstraint->servers())
             {
+              RooRealVar *nextServer = dynamic_cast<RooRealVar *>(ServerItr);
               if (nextServer != nextGlobalObservable && nextServer != nuip)
               {
                 oldSigmaVal = nextServer->getVal();
                 foundSigma = kTRUE;
+                break;
               }
             }
 
@@ -380,12 +377,12 @@ int main(int argc, char **argv)
             // LOG(logINFO) << "Assume that " << nuis_nom << " is nominal value of the nuisance";
             spdlog::info("Assume that {} is nominal value of the nuisance ", nuis_nom);
           }
+          break;
         }
       }
-      delete GlobsItr;
+      break;
     }
   }
-  delete ConstraintItr;
 
   if (!foundConstraint)
   {
@@ -417,10 +414,7 @@ int main(int argc, char **argv)
 #elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
     fitter->setSamplingRelTol(_samplingRelTol);
 #endif
-    for (RooLinkedListIter it_2 = fitPOIs.iterator(); RooRealVar *POI = dynamic_cast<RooRealVar *>(it_2.Next());)
-    {
-      POI->Print();
-    }
+    fitPOIs.Print("V");
 
     impactmap[it->first] = (dynamic_cast<RooRealVar *>(fitPOIs.find(_pull_POI.c_str()))->getVal());
   }
