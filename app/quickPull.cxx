@@ -232,7 +232,7 @@ int main(int argc, char **argv)
   fitPOIs.Print("v");
 
   // Set fit options
-  fitTool *fitter = new fitTool();
+  unique_ptr<fitTool> fitter(new fitTool());
   fitter->setMinAlgo((TString)_minAlgo);
   fitter->useMINOS(_useMINOS);
   fitter->useSIMPLEX(_useSIMPLEX);
@@ -272,7 +272,7 @@ int main(int argc, char **argv)
   }
 
   RooRealVar *PullNp = ws->var(nui_param.c_str());
-  int status = fit_core(mc, data, fitter);
+  int status = fit_core(mc, data, fitter.get());
   ws->saveSnapshot("tmp_snapshot", *mc->GetPdf()->getParameters(data));
 
   //  Print summary
@@ -291,13 +291,12 @@ int main(int argc, char **argv)
   RooArgSet *tmpAllObservables = (RooArgSet *)mc->GetObservables();
   RooArgSet *globs = (RooArgSet *)mc->GetGlobalObservables();
 
-  RooArgSet *AllConstraints = new RooArgSet();
   RooArgSet tmpAllNuisanceParameters2 = *tmpAllNuisanceParameters;
   RooArgSet tmpAllObservables2 = *tmpAllObservables;
-  AllConstraints = tmpPdf->getAllConstraints(tmpAllObservables2, tmpAllNuisanceParameters2, kFALSE);
+  unique_ptr<RooArgSet> AllConstraints(tmpPdf->getAllConstraints(tmpAllObservables2, tmpAllNuisanceParameters2, kFALSE));
 
   RooAbsArg *nextConstraint;
-  RooArgSet *tmpAllConstraints = new RooArgSet(AllConstraints->GetName());
+  unique_ptr<RooArgSet> tmpAllConstraints(new RooArgSet(AllConstraints->GetName()));
   for (auto ConstraintItrAll : *AllConstraints)
   {
     nextConstraint = ConstraintItrAll;
@@ -408,7 +407,7 @@ int main(int argc, char **argv)
     nuip->setConstant(1);
     fitter->useMINOS(0);
 
-    status = fit_core(mc, data, fitter);
+    status = fit_core(mc, data, fitter.get());
 #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 30, 0)
     fitter->setEvalBackend(_EvalBackend);
 #elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
@@ -431,9 +430,8 @@ int main(int argc, char **argv)
   // cout<<"chWtil hat :"<< poi_hat <<endl;
 
   // save the root file
-  TFile *file = new TFile((_outputFile).c_str(), "RECREATE");
-
-  TTree *tree = new TTree("result", "Result Tree");
+  unique_ptr<TFile> file(new TFile((_outputFile).c_str(), "RECREATE"));
+  unique_ptr<TTree> tree(new TTree("result", "Result Tree"));
 
   tree->Branch("nuisance", &nui_param);
 
