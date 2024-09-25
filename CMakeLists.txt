@@ -39,7 +39,7 @@ file(GLOB quickFitSources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} src/*.cxx)
 file(GLOB quickFitExecs RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} app/*.cxx)
 
 # set and check the linkdef file
-set(quickLinkDef "src/LinkDef.h")
+set(quickLinkDef "inc/LinkDef.hh")
 
 # check if we are in an ATLAS environment
 find_package( AnalysisBase QUIET)      
