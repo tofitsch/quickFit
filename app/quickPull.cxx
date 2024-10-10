@@ -341,9 +341,11 @@ int main(int argc, char **argv)
             double oldSigmaVal = 1.0;
             bool foundSigma = kFALSE;
             for (auto ServerItr : nextConstraint->servers())
-            {
-              RooRealVar *nextServer = dynamic_cast<RooRealVar *>(ServerItr);
-              if (nextServer != nextGlobalObservable && nextServer != nuip)
+            { 
+              RooAbsReal *nextServer = dynamic_cast<RooAbsReal *>(ServerItr);
+              RooAbsReal *nextGlobalObservable_tmp  = dynamic_cast<RooAbsReal *>(nextGlobalObservable);
+              RooAbsReal *nuip_tmp  = dynamic_cast<RooAbsReal *>(nuip);
+              if (nextServer != nextGlobalObservable_tmp && nextServer != nuip_tmp)
               {
                 oldSigmaVal = nextServer->getVal();
                 foundSigma = kTRUE;
@@ -431,7 +433,7 @@ int main(int argc, char **argv)
 
   // save the root file
   unique_ptr<TFile> file(new TFile((_outputFile).c_str(), "RECREATE"));
-  unique_ptr<TTree> tree(new TTree("result", "Result Tree"));
+  TTree *tree = new TTree("result", "Result Tree");
 
   tree->Branch("nuisance", &nui_param);
 
