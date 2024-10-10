@@ -165,9 +165,12 @@ If ROOT, cmake, and boost are already automatically set up, the corresponding li
 The rest of the script is taking care of the following
 * Attach `lib` folder to ${LD_LIBRARY_PATH} (IMPORTANT if you are using any custom class not in vanila ROOT -- otherwise when you open the workspace it will crash)
 * Attach `bin` folder to ${PATH} (allow you to use executables everywhere)
+
 # quickPull
-This tool is used to calculate the NP pull to specific POI 
+This tool is used to calculate the NP pull to specific POI. The algorithm is implemented by Stefan Gadatsch.
+
 ## How to use it 
-a POI (Parameter of Interest) and a nuisance parameter need to be specified，other part is same as quickFit
-for example
- quickPull -f filename.root  -w combWS -d combData -p R_Gamma,kt=1_0_10,kZ=1_0_10,kW=1_0_10,kb=1_0 --minTolerance 1e-5  --nui_param ATLAS_EG_RESOLUTION_ALL --saveWS 0 --pull_POI R_Gamma --savefitresult 0 -o ATLAS_EG_RESOLUTION_ALL.root 
+A POI (Parameter of Interest) and a nuisance parameter need to be specified，other part is same as quickFit. For example
+```
+ quickPull -f filename.root  -w combWS -d combData -p R_Gamma,kt=1_0_10,kZ=1_0_10,kW=1_0_10,kb=1_0 --minTolerance 1e-5  --nui_param ATLAS_EG_RESOLUTION_ALL --saveWS 0 --pull_POI R_Gamma --savefitresult 0 -o ATLAS_EG_RESOLUTION_ALL.root
+```
