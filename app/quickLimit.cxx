@@ -197,9 +197,7 @@ int main( int argc, char** argv )
   ws->saveSnapshot( "original", everything);
 
   // Prepare model as expected
-  RooStats::SetAllConstant( *mc->GetGlobalObservables(), true );
-  RooStats::SetAllConstant( *mc->GetNuisanceParameters(), false );
-  RooStats::SetAllConstant( *mc->GetParametersOfInterest(), true );
+  utils::prepareModel(mc);
 
   // Fix nuisance narameters
   if (vm.count("fixNP"))

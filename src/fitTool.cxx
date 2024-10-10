@@ -1,5 +1,7 @@
 #include "fitTool.h"
 
+#include "RooFitExtensions/IteratorCompat.h"
+
 #include "spdlog/spdlog.h"
 
 fitTool::fitTool()
@@ -17,6 +19,7 @@ fitTool::fitTool()
   _printLevel = 2;
   _useHESSE = false;
   _useMINOS = 0;
+  _minosPars = NULL;
   _useSIMPLEX = false;
   _fixStarCache = false;
   _saveWS = false;
@@ -40,7 +43,7 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
   // -----------------------------------------------------------------------------------------------------
   bool ok = true;
   std::ostringstream errors;
-  std::unique_ptr<TIterator> iter;
+
   RooAbsPdf *pdf = model.GetPdf();
   if (pdf == 0)
     throw std::invalid_argument("Model without Pdf");
@@ -71,19 +74,18 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
   }
   else
   {
-    iter.reset(model.GetParametersOfInterest()->createIterator());
-    for (RooAbsArg *a = (RooAbsArg *)iter->Next(); a != 0; a = (RooAbsArg *)iter->Next())
+    for (auto it : *model.GetParametersOfInterest())
     {
-      RooRealVar *v = dynamic_cast<RooRealVar *>(a);
+      RooRealVar *v = dynamic_cast<RooRealVar *>(it);
       if (!v)
       {
-        errors << "ERROR: parameter of interest " << a->GetName() << " is a " << a->ClassName() << " and not a RooRealVar\n";
+        errors << "ERROR: parameter of interest " << it->GetName() << " is a " << it->ClassName() << " and not a RooRealVar\n";
         ok = false;
         continue;
       }
       if (!pdf->dependsOn(*v))
       {
-        errors << "ERROR: pdf does not depend on parameter of interest " << a->GetName() << "\n";
+        errors << "ERROR: pdf does not depend on parameter of interest " << it->GetName() << "\n";
         ok = false;
         continue;
       }
@@ -94,26 +96,25 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
   // Check model nuisance parameters
   if (model.GetNuisanceParameters() != 0)
   {
-    iter.reset(model.GetNuisanceParameters()->createIterator());
-    for (RooAbsArg *a = (RooAbsArg *)iter->Next(); a != 0; a = (RooAbsArg *)iter->Next())
+    for (auto it : *model.GetNuisanceParameters())
     {
-      RooRealVar *v = dynamic_cast<RooRealVar *>(a);
+      RooRealVar *v = dynamic_cast<RooRealVar *>(it);
       if (!v)
       {
-        errors << "ERROR: nuisance parameter " << a->GetName() << " is a " << a->ClassName() << " and not a RooRealVar\n";
+        errors << "ERROR: nuisance parameter " << it->GetName() << " is a " << it->ClassName() << " and not a RooRealVar\n";
         ok = false;
         continue;
       }
       if (v->isConstant())
       {
-        errors << "ERROR: nuisance parameter " << a->GetName() << " is constant\n";
+        errors << "ERROR: nuisance parameter " << it->GetName() << " is constant\n";
         ok = false;
         continue;
       }
       if (!pdf->dependsOn(*v))
       {
-        errors << "WARNING: pdf does not depend on nuisance parameter, removing " << a->GetName() << "\n";
-        const_cast<RooArgSet *>(model.GetNuisanceParameters())->remove(*a);
+        errors << "WARNING: pdf does not depend on nuisance parameter, removing " << it->GetName() << "\n";
+        const_cast<RooArgSet *>(model.GetNuisanceParameters())->remove(*it);
         continue;
       }
       allowedToFloat.add(*v);
@@ -123,25 +124,24 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
   // check model global observables
   if (model.GetGlobalObservables() != 0)
   {
-    iter.reset(model.GetGlobalObservables()->createIterator());
-    for (RooAbsArg *a = (RooAbsArg *)iter->Next(); a != 0; a = (RooAbsArg *)iter->Next())
+    for (auto it : *model.GetGlobalObservables())
     {
-      RooRealVar *v = dynamic_cast<RooRealVar *>(a);
+      RooRealVar *v = dynamic_cast<RooRealVar *>(it);
       if (!v)
       {
         ok = false;
-        errors << "ERROR: global observable " << a->GetName() << " is a " << a->ClassName() << " and not a RooRealVar\n";
+        errors << "ERROR: global observable " << it->GetName() << " is a " << it->ClassName() << " and not a RooRealVar\n";
         continue;
       }
       if (!v->isConstant())
       {
         ok = false;
-        errors << "ERROR: global observable " << a->GetName() << " is not constant\n";
+        errors << "ERROR: global observable " << it->GetName() << " is not constant\n";
         continue;
       }
       if (!pdf->dependsOn(*v))
       {
-        errors << "WARNING: pdf does not depend on global observable " << a->GetName() << "\n";
+        errors << "WARNING: pdf does not depend on global observable " << it->GetName() << "\n";
         continue;
       }
     }
@@ -149,17 +149,16 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
 
   // check the rest of the pdf
   std::unique_ptr<RooArgSet> params(pdf->getParameters(*model.GetObservables()));
-  iter.reset(params->createIterator());
-  for (RooAbsArg *a = (RooAbsArg *)iter->Next(); a != 0; a = (RooAbsArg *)iter->Next())
+  for (auto it : *params)
   {
-    if (a->isConstant() || allowedToFloat.contains(*a))
+    if (it->isConstant() || allowedToFloat.contains(*it))
       continue;
-    if (a->getAttribute("flatParam"))
+    if (it->getAttribute("flatParam"))
       continue;
-    errors << "WARNING: pdf parameter " << a->GetName() << " (type " << a->ClassName() << ")"
+    errors << "WARNING: pdf parameter " << it->GetName() << " (type " << it->ClassName() << ")"
            << " is not allowed to float (it's not nuisance, poi, observable or global observable)\n";
   }
-  iter.reset();
+
   if (errors.str() != "")
     spdlog::error(errors.str());
   if (!ok && throwOnFail)
@@ -209,25 +208,21 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data)
     std::map<std::string, double> muMap, NPMap;
     std::map<std::string, double> muErrorUpMap;
     std::map<std::string, double> muErrorDownMap;
-    for (RooLinkedListIter it = _paramList->iterator(); RooRealVar *POI = dynamic_cast<RooRealVar *>(it.Next());)
-    {
-      muMap[POI->GetName()] = POI->getVal();
-      if (_saveErrors)
-      {
-        muErrorUpMap[POI->GetName()] = POI->getErrorHi();
-        muErrorDownMap[POI->GetName()] = POI->getErrorLo();
-      }
-    }
-
     // Save values to TTree
     TTree *nllTree = new TTree("nllscan", "nllscan");
     nllTree->Branch("status", &_status);
     nllTree->Branch("nll", &nllVal);
-    for (RooLinkedListIter it = _paramList->iterator(); RooRealVar *POI = dynamic_cast<RooRealVar *>(it.Next());)
+
+    for (auto it : *_paramList)
     {
+      RooRealVar *POI = dynamic_cast<RooRealVar *>(it);
+      muMap[POI->GetName()] = POI->getVal();
       nllTree->Branch(POI->GetName(), &(muMap[POI->GetName()]));
+
       if (_saveErrors)
       {
+        muErrorUpMap[POI->GetName()] = POI->getErrorHi();
+        muErrorDownMap[POI->GetName()] = POI->getErrorLo();
         nllTree->Branch((std::string(POI->GetName()) + "__up").c_str(), &(muErrorUpMap[POI->GetName()]));
         nllTree->Branch((std::string(POI->GetName()) + "__down").c_str(), &(muErrorDownMap[POI->GetName()]));
       }
@@ -235,8 +230,9 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data)
 
     if (_saveNP)
     {
-      for (RooLinkedListIter it = mc->GetNuisanceParameters()->iterator(); RooRealVar *NP = dynamic_cast<RooRealVar *>(it.Next());)
+      for (auto it : *mc->GetNuisanceParameters())
       {
+        RooRealVar *NP = dynamic_cast<RooRealVar *>(it);
         NPMap[NP->GetName()] = NP->getVal();
         nllTree->Branch(NP->GetName(), &(NPMap[NP->GetName()]));
       }
@@ -296,61 +292,45 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
   }
 
   // Copied from RooAbsPdf::fitTo()
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 22, 0)
   if (_doSumW2 == 1 && minim.getNPar() > 0)
   {
     spdlog::info("Evaluating SumW2 error...");
-    // Make list of RooNLLVar components of FCN
-    std::unique_ptr<RooArgSet> comps(nll->getComponents());
-    std::vector<RooNLLVar *> nllComponents;
-    nllComponents.reserve(comps->getSize());
-    std::unique_ptr<TIterator> citer(comps->createIterator());
-    RooAbsArg *arg;
-    while ((arg = (RooAbsArg *)citer->Next()))
-    {
-      RooNLLVar *nllComp = dynamic_cast<RooNLLVar *>(arg);
-      if (!nllComp)
-        continue;
-      nllComponents.push_back(nllComp);
-    }
-
     // Calculated corrected errors for weighted likelihood fits
-    std::unique_ptr<RooFitResult> rw(minim.save());
-    for (vector<RooNLLVar *>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it)
-    {
-      (*it)->applyWeightSquared(kTRUE);
-    }
+    std::unique_ptr<RooFitResult> rw{minim.save()};
+    nll->applyWeightSquared(true);
     spdlog::info("Calculating sum-of-weights-squared correction matrix for covariance matrix");
     minim.hesse();
-    std::unique_ptr<RooFitResult> rw2(minim.save());
-    for (vector<RooNLLVar *>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it)
-    {
-      (*it)->applyWeightSquared(kFALSE);
-    }
+    std::unique_ptr<RooFitResult> rw2{minim.save()};
+    nll->applyWeightSquared(false);
 
     // Apply correction matrix
     const TMatrixDSym &matV = rw->covarianceMatrix();
     TMatrixDSym matC = rw2->covarianceMatrix();
-    using ROOT::Math::CholeskyDecompGenDim;
-    CholeskyDecompGenDim<Double_t> decomp(matC.GetNrows(), matC);
+    ROOT::Math::CholeskyDecompGenDim<double> decomp(matC.GetNrows(), matC);
     if (!decomp)
     {
-      spdlog::error("Cannot apply sum-of-weights correction to covariance matrix: correction matrix calculated with weight-squared is singular");
+      spdlog::error("ERROR: Cannot apply sum-of-weights correction to covariance matrix: correction matrix calculated with weight-squared is singular");
+      return;
     }
-    else
+
+    // replace C by its inverse
+    decomp.Invert(matC);
+    // the class lies about the matrix being symmetric, so fill in the
+    // part above the diagonal
+    for (int i = 0; i < matC.GetNrows(); ++i)
     {
-      // replace C by its inverse
-      decomp.Invert(matC);
-      // the class lies about the matrix being symmetric, so fill in the
-      // part above the diagonal
-      for (int i = 0; i < matC.GetNrows(); ++i)
-        for (int j = 0; j < i; ++j)
-          matC(j, i) = matC(i, j);
-      matC.Similarity(matV);
-      // C now contiains V C^-1 V
-      // Propagate corrected errors to parameters objects
-      minim.applyCovarianceMatrix(matC);
+      for (int j = 0; j < i; ++j)
+      {
+        matC(j, i) = matC(i, j);
+      }
     }
+    matC.Similarity(matV);
+    // C now contains V C^-1 V
+    // Propagate corrected errors to parameters objects
+    minim.applyCovarianceMatrix(matC);
   }
+#endif
 
   if (_useMINOS > 0)
   {
@@ -370,6 +350,11 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
       spdlog::info("Evaluating MINOS errors for both POIs and NPs...");
       _status += minim.minos(RooArgSet(*_paramList, *mc->GetNuisanceParameters()));
     }
+    else if (_useMINOS == 4)
+    {
+      spdlog::info("Evaluating MINOS errors on minos_params passed");
+      _status += minim.minos(*_minosPars);
+    }
     else
     {
       spdlog::error("Unknown code for MINOS fit {}. Assume running MINOS only on POIs...", _useMINOS);
@@ -386,9 +371,9 @@ void fitTool::setBinnedLHAttr(ModelConfig *mc)
   RooWorkspace *w = mc->GetWS();
 
   RooArgSet funcs = w->allPdfs();
-  std::unique_ptr<TIterator> iter(funcs.createIterator());
-  for (RooAbsPdf *v = (RooAbsPdf *)iter->Next(); v != 0; v = (RooAbsPdf *)iter->Next())
+  for (auto it : funcs)
   {
+    RooAbsPdf *v = dynamic_cast<RooAbsPdf *>(it);
     std::string name = v->GetName();
     if (v->IsA() == RooRealSumPdf::Class())
     {
@@ -409,30 +394,34 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
 #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 30, 0)
   RooAbsReal *nll = nullptr;
   const RooArgSet *condObs = mc->GetConditionalObservables();
-  if (condObs) {
+  if (condObs)
+  {
     nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
                          ConditionalObservables(*condObs),
-                         ExternalConstraints(*_externalConstraint),EvalBackend(_EvalBackend.Data()));
+                         ExternalConstraints(*_externalConstraint), EvalBackend(_EvalBackend.Data()));
   }
-  else {
+  else
+  {
     nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
-                         ExternalConstraints(*_externalConstraint),EvalBackend(_EvalBackend.Data()));
+                         ExternalConstraints(*_externalConstraint), EvalBackend(_EvalBackend.Data()));
   }
 #elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
   RooAbsReal *nll = nullptr;
   const RooArgSet *condObs = mc->GetConditionalObservables();
-  if (condObs) {
+  if (condObs)
+  {
     nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
                          ConditionalObservables(*condObs),
                          ExternalConstraints(*_externalConstraint));
   }
-  else {
+  else
+  {
     nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
@@ -440,7 +429,7 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
   }
 #else
   RooAbsReal *nll = NULL;
-  if(_rangeName != "")
+  if (_rangeName != "")
     nll = pdf->createNLL(*data, NumCPU(_nCPU),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
@@ -486,13 +475,13 @@ void fitTool::setSaveHesse(bool flag)
     if (_outputFile == "")
       auxUtils::alertAndAbort("Request saving Hesse pdf in output file while output file name is not provided");
 
-    if(!_saveWS)
+    if (!_saveWS)
     {
       spdlog::warn("Request saving Hesse pdf in output file. Enable workspace saving");
       _saveWS = true;
     }
 
-    if(!_useHESSE)
+    if (!_useHESSE)
     {
       spdlog::warn("Request saving Hesse pdf in output file. Enable hesse algorithm");
       _useHESSE = true;
@@ -524,5 +513,153 @@ double fitTool::minimizeHessePdf(RooAbsPdf *pdf)
   minim.setMinimizerType("Minuit2");
   minim.minimize("Minuit2", "Migrad");
 
-  return 2*nll.getVal();
+  return 2 * nll.getVal();
+}
+void fitTool::findSigma(ModelConfig *mc, RooAbsData *data,RooRealVar* v)
+{
+  
+  
+  // Optimize intial values of parameters using saved Hesse pdf
+  // -----------------------------------------------------------------------------------------------------
+  setBinnedLHAttr(mc);
+  unique_ptr<RooAbsReal> nll(createNLL(mc, data));
+
+  minimize(nll.get(), mc);
+
+  RooAbsPdf *pdf = mc->GetPdf();
+  RooArgSet* vars = pdf->getVariables();
+  double sMinNll = nll->getVal();
+  RooStats::RemoveConstantParameters(vars);
+  vars->add(*v, kTRUE);
+  RooArgSet* snap = dynamic_cast<RooArgSet*>(vars->snapshot());
+  
+  double fNsigma = 1;
+  double fPrecision = 0.005;
+  double fEps = 1;
+  double val = v->getVal();
+  double err = fNsigma * v->getError();
+  double shi = findSigma(sMinNll, val+err, val, v, fNsigma, fPrecision, fEps, mc, data);
+  *vars = *snap;
+  double slo = findSigma(sMinNll, val-err, val, v, -fNsigma, fPrecision, fEps, mc, data);
+  *vars = *snap;
+  spdlog::info("*************************************************");
+  spdlog::info("1 sigma High {} ", shi);
+  spdlog::info("1 sigma Low {} ", slo);
+  spdlog::info("*************************************************");
+  v->setAsymError (std::isnan(slo)?1.0:slo, std::isnan(shi)?-1.0:shi);
+  v->Print();
+  nll.reset();
+ 
+}
+double fitTool::findSigma( double nll_min, double val_guess, double val_mle, RooRealVar* par, double nsigma, double precision, double fitTol,ModelConfig *mc, RooAbsData *data )
+{
+  const int maxiter = 25;
+  val_guess = UseLimits (par, val_guess);
+  int direction = nsigma>=0.0 ? +1 : -1;
+  int nDamping = 1;
+  double damping_factor = 1.0;
+  std::map<double,double> guess_to_corr;
+  double tmu = TMath::QuietNaN();
+
+  // RooLinkedList sFitCmdList(fFitCmdList);
+  // RooLinkedList sScanCmdList(fScanCmdList);
+  // RooLinkedList sNllCmdList(fNllCmdList);
+
+
+
+  if (precision <= 0.0) {
+    // RooFit default tolerance is 1.0.
+    double eps = 0.001 * (fitTol > 0.0 ? fitTol : 1.0);
+    precision = 5.0*eps / (nsigma*nsigma);
+  }
+
+  int iter = 0;
+  for (; iter < maxiter; iter++) {
+   // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") " << Form("Parameter %s %+gsigma iteration %d: start %g (MLE%+g)", par->GetName(), nsigma, iter+1, val_guess, val_guess-val_mle) << endl;
+    double val_pre = val_guess;
+
+    // RooArgSet* poiSet = dynamic_cast<RooArgSet*>(RooArgSet(*par).snapshot());
+    par->setVal(val_guess);
+    par->setConstant(1);
+    // dynamic_cast<RooRealVar*>(poiSet->first())->setConstant(1);
+    // const RooCmdArg& arg1 = Cond(*poiSet); scanCmdList.Add((TObject*)&arg1);
+    // const RooCmdArg& arg2 = ReuseNLL(1); scanCmdList.Add((TObject*)&arg2);
+    // const RooCmdArg& arg3 = Scan(0); scanCmdList.Add((TObject*)&arg3);
+   setBinnedLHAttr(mc);
+   unique_ptr<RooAbsReal> nll_tmp(createNLL(mc, data));
+
+    minimize(nll_tmp.get(), mc);
+    double nll = nll_tmp->getVal();
+    
+
+    tmu = 2.0 * (nll-nll_min);
+    double sigma_guess = fabs(val_guess-val_mle);
+    if (tmu > 0.01) sigma_guess /= sqrt(tmu);
+    else sigma_guess *= 10.0;  // protect against tmu<=0, and also don't move too far
+
+    double corr = damping_factor*(val_pre - val_mle - nsigma*sigma_guess);
+
+    for (std::map<double,double>::iterator iguess= guess_to_corr.begin(); iguess != guess_to_corr.end(); ++iguess) {
+      if (fabs(iguess->first - val_pre) < direction*val_pre*0.02) {
+        damping_factor *= 0.8;
+        // coutW(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") Changing damping factor to " << damping_factor << endl;
+        if (nDamping++ > 10) {
+          nDamping = 1;
+          damping_factor = 1.0;
+        }
+        corr *= damping_factor;
+        break;
+      }
+    }
+
+    // subtract off the difference in the new and damped correction
+    val_guess -= corr;
+    guess_to_corr[val_pre] = corr;
+    val_guess= UseLimits (par, val_guess);
+    double relprecision = precision*fabs(val_guess-val_mle);
+    double delta = val_guess-val_pre;
+
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") " << Form("%s %.3f (MLE%+.3f) -> %.3f (MLE%+.3f), change %+.3f, precision %.3f, -2lnL %.4f, sigma(guess) %.3f", par->GetName(), val_pre, val_pre-val_mle, val_guess, val_guess-val_mle, delta, relprecision, tmu, sigma_guess) << endl;
+
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") NLL:                 " << nll << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") delta(NLL):          " << nll-nll_min << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") nsigma*sigma(pre):   " << fabs(val_pre-val_mle) << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") sigma(guess):        " << sigma_guess << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") par(guess):          " << val_guess+corr << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") best-fit val:        " << val_mle << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") tmu:                 " << tmu << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") Precision:           " << direction*val_guess*precision << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") Correction:          " << -corr << endl;
+    // coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") nsigma*sigma(guess): " << fabs(val_guess-val_mle) << endl;
+    // cout << endl;
+
+    if (fabs(delta) <= relprecision) break;
+    nll_tmp.reset();
+  }
+  if (iter >= maxiter) {
+    cerr << "findSigma failed after " << iter << " iterations" << endl;
+    return TMath::QuietNaN();
+  }
+
+  double err= val_guess-val_mle;
+  //coutI(ObjectHandling) << "ExtendedMinimizer::findSigma(" << fName << ") " << Form("%s %+gsigma = %.3f at -2lnL = %.4f after %d iterations", par->GetName(), nsigma, err, tmu, iter+1) << endl;
+
+  // RooLinkedList fFitCmdList(sFitCmdList);
+  // RooLinkedList fScanCmdList(sScanCmdList);
+  // RooLinkedList fNllCmdList(sNllCmdList);
+
+  // cmdList = scanCmdList;
+
+  return err;
+}
+double fitTool::UseLimits(const RooRealVar* par, double val)
+{
+  if (val < par->getMin()) {
+    // coutP(ObjectHandling) << "ExtendedMinimizer::UseLimits(" << fName << ") " << Form("%s = %g limited by minimum at %g", par->GetName(), val, par->getMin()) << endl;
+    return par->getMin();
+  } else if (val > par->getMax()) {
+    // coutP(ObjectHandling) << "ExtendedMinimizer::UseLimits(" << fName << ") " << Form("%s = %g limited by maximum at %g", par->GetName(), val, par->getMax()) << endl;
+    return par->getMax();
+  }
+  return val;
 }

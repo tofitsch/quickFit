@@ -16,7 +16,7 @@ private:
   float _minTolerance, _errorLevel, _samplingRelTol;
   bool _nllOffset, _useHESSE, _useSIMPLEX, _saveWS, _fixStarCache, _saveErrors, _saveFitResult, _GKIntegrator, _saveNP, _doSumW2, _saveHesse, _fitHesse;
   int _minStrat, _optConst, _printLevel, _nCPU, _useMINOS;
-  RooArgSet *_externalConstraint, *_paramList;
+  RooArgSet *_externalConstraint, *_paramList, *_minosPars;
   int _status;
   std::unique_ptr<RooFitResult> _result;
 
@@ -26,6 +26,7 @@ public:
   // Options
   void useHESSE(bool flag) { _useHESSE = flag; }                            // Enable Hesse
   void useMINOS(int flag) { _useMINOS = flag; }                             // Minos mode
+  void setMINOSparams(RooArgSet *set) { _minosPars = set; }                 // Set parameters for Minos
   void useSIMPLEX(bool flag) { _useSIMPLEX = flag; }                        // Enable simplex
   void setNLLOffset(bool flag) { _nllOffset = flag; }                       // Enable NLL offset
   void saveWorkspace(bool flag) { _saveWS = flag; }                         // Enable workspace saving
@@ -65,6 +66,9 @@ public:
   RooAbsReal *createNLL(ModelConfig *mc, RooAbsData *data);                      // Construct NLL
   void createMultiGaus(ModelConfig *mc, RooFitResult *res);                      // Create multi-Gaussian from the hesse matrix
   double minimizeHessePdf(RooAbsPdf *pdf);                                       // Minimize the hesse pdf
+  double findSigma( double nll_min, double val_guess, double val_mle, RooRealVar* par, double nsigma, double precision, double fitTol,ModelConfig *mc, RooAbsData *data )    ;
+  void findSigma(ModelConfig *mc, RooAbsData *data,RooRealVar* v);
+  double UseLimits(const RooRealVar* par, double val);
 };
 
 #endif

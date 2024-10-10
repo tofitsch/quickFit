@@ -1,5 +1,6 @@
 #include "utils.h"
 #include "RooFitExtensions/RooStarMomentMorph.h"
+#include "RooFitExtensions/IteratorCompat.h"
 
 #include "spdlog/spdlog.h"
 
@@ -30,13 +31,11 @@ void utils::collectEverything(ModelConfig *mc, RooArgSet *set)
 
 void utils::fixRooStarCache(RooWorkspace *ws)
 {
-  RooFIter iter = ws->components().fwdIterator();
-  RooAbsArg *arg;
-  while ((arg = iter.next()))
+  for (auto it : ws->components())
   {
-    if (arg->IsA() == RooStarMomentMorph::Class())
+    if (it->IsA() == RooStarMomentMorph::Class())
     {
-      ((RooStarMomentMorph *)arg)->fixCache();
+      ((RooStarMomentMorph *)it)->fixCache();
     }
   }
 }
@@ -45,10 +44,9 @@ void utils::Reset(RooArgSet *original, RooArgSet *snapshot)
 {
   *original = *snapshot;
   // Still need to recover the ranges for variables
-  std::unique_ptr<TIterator> iter(original->createIterator());
-  RooRealVar *parg = NULL;
-  while ((parg = dynamic_cast<RooRealVar *>(iter->Next())))
+  for (auto it : *original)
   {
+    RooRealVar *parg = dynamic_cast<RooRealVar *>(it);
     RooRealVar *snapVar = dynamic_cast<RooRealVar *>(snapshot->find(parg->GetName()));
     parg->setRange(snapVar->getMin(), snapVar->getMax());
   }
@@ -68,10 +66,8 @@ void utils::setValAndFix(RooRealVar *var, double value)
   var->setConstant(true);
 }
 
-void utils::randomizeSet(RooAbsPdf *pdf, RooArgSet *globs, int seed)
+void utils::randomizeSet(RooAbsPdf *pdf, RooArgSet *globs)
 {
-  if (seed >= 0)
-    RooRandom::randomGenerator()->SetSeed(seed); // This step is necessary
   std::unique_ptr<RooDataSet> pseudoGlobals(pdf->generateSimGlobal(*globs, 1));
   std::unique_ptr<RooArgSet> allVars(pdf->getVariables());
   allVars->assignValueOnly(*pseudoGlobals->get(0));
@@ -89,12 +85,12 @@ RooRealVar *utils::setupPOI(ModelConfig *mc, const std::string _poiStr, RooArgSe
   {
     if (poiSetup.find('*') != std::string::npos)
     {
-      // poiStrs.erase(std::remove(poiStrs.begin(), poiStrs.end(), poiSetup), poiStrs.end());
       std::vector<std::string> poiTerms = auxUtils::Tokenize(poiSetup, "=");
       TString poiNameWild = (TString)poiTerms[0];
       RooAbsCollection *poiList = mc->GetWS()->allVars().selectByName(poiNameWild);
-      for (RooLinkedListIter it = poiList->iterator(); RooRealVar *poi = dynamic_cast<RooRealVar *>(it.Next());)
+      for (auto it : *poiList)
       {
+        RooRealVar *poi = dynamic_cast<RooRealVar *>(it);
         TString poiName = poi->GetName();
         TString newSetup = poiTerms.size() > 1 ? poiName + "=" + poiTerms[1] : poiName;
         poiStrs.push_back(newSetup.Data());
@@ -194,6 +190,25 @@ void utils::loadSnapshot(RooWorkspace *ws, const std::string _snapshot)
   }
 }
 
+void utils::setupMINOSparams(ModelConfig *mc, const std::string _minosParsStr, RooArgSet *minosParams)
+{
+  spdlog::info("Preparing list parameters for running MINOS over them: {}", _minosParsStr.c_str());
+  RooWorkspace *ws = mc->GetWS();
+  std::vector<std::string> minosParsStrs = auxUtils::Tokenize(_minosParsStr, ",");
+
+  for (auto parName : minosParsStrs)
+  {
+    // check if variable is in workspace
+    if (not ws->var(parName.c_str()))
+    {
+      spdlog::warn("---> Parameter {} not in workspace. Skipping...", parName.c_str());
+      continue;
+    }
+    // set variable for MINOS fit
+    minosParams->add(*(ws->var(parName.c_str())), true);
+  }
+}
+
 void utils::fixNP(ModelConfig *mc, const std::string _fixNPStr)
 {
   spdlog::info("Fixing nuisance parameters {}:", _fixNPStr.c_str());
@@ -201,8 +216,9 @@ void utils::fixNP(ModelConfig *mc, const std::string _fixNPStr)
   for (unsigned int inp(0); inp < fixNPStrs.size(); inp++)
   {
     RooAbsCollection *fixNPs = mc->GetNuisanceParameters()->selectByName(fixNPStrs[inp].c_str());
-    for (RooLinkedListIter it = fixNPs->iterator(); RooRealVar *NP = dynamic_cast<RooRealVar *>(it.Next());)
+    for (auto it : *fixNPs)
     {
+      RooRealVar *NP = dynamic_cast<RooRealVar *>(it);
       spdlog::info("---> Fixing nuisance parameter {} to value {}", NP->GetName(), NP->getVal());
       NP->setConstant(kTRUE);
     }
@@ -212,8 +228,9 @@ void utils::fixNP(ModelConfig *mc, const std::string _fixNPStr)
 void utils::fixAtt(ModelConfig *mc, const std::string _fixAttStr)
 {
   spdlog::info("Fixing nuisance parameters with attribute {}:", _fixAttStr.c_str());
-  for (RooLinkedListIter it = mc->GetNuisanceParameters()->iterator(); RooRealVar *NP = dynamic_cast<RooRealVar *>(it.Next());)
+  for (auto it : *mc->GetNuisanceParameters())
   {
+    RooRealVar *NP = dynamic_cast<RooRealVar *>(it);
     if (NP->getAttribute(_fixAttStr.c_str()))
     {
       spdlog::info("---> Fixing nuisance parameter {} to value {}", NP->GetName(), NP->getVal());
@@ -234,4 +251,53 @@ void utils::setExtConstr(RooWorkspace *ws, const std::string _externalConstraint
     }
     else
       spdlog::error("---> External constraint {} not in workspace. Skipping...", externalConstrName.c_str());
+}
+
+void utils::prepareModel(ModelConfig *mc)
+{
+  // Prepare model as expected
+  if (mc->GetGlobalObservables())
+    RooStats::SetAllConstant(*mc->GetGlobalObservables(), true); // Fix all global observables
+  else
+    spdlog::warn("ModelConfig does not provide any global observables!");
+  if (mc->GetNuisanceParameters())
+    RooStats::SetAllConstant(*mc->GetNuisanceParameters(), false); // Float all nuisance parameters
+  else
+    spdlog::warn("ModelConfig does not provide any nuisance parameters!");
+  if (mc->GetParametersOfInterest())
+    RooStats::SetAllConstant(*mc->GetParametersOfInterest(), true); // Fix all the POIs
+  else
+    spdlog::warn("ModelConfig does not provide any POI!");
+}
+void utils::FindUniqueProdComponents( RooProdPdf* Pdf, RooArgSet& Components ) {
+  static int counter = 0;
+  counter++;
+
+  if (counter > 50) {
+    // LOG(logERROR) << "FindUniqueProdComponents detected infinite loop. Please check.";
+    spdlog::error("FindUniqueProdComponents detected infinite loop. Please check.");
+    exit(1);
+  }
+
+  RooArgList pdfList = Pdf->pdfList();
+  if (pdfList.getSize() == 1) {
+    // LOG(logINFO) << "FindUniqueProdComponents " << pdfList.at(0)->GetName() << " is fundamental.";
+    spdlog::info("FindUniqueProdComponents {} is fundamental. " ,pdfList.at(0)->GetName());
+    Components.add(pdfList);
+  } else {
+    TIterator* pdfItr = pdfList.createIterator();
+    RooAbsArg* nextArg;
+    while ((nextArg = (RooAbsArg*)pdfItr->Next())) {
+      RooProdPdf* Pdf = (RooProdPdf*)nextArg;
+      if (string(Pdf->ClassName()) != "RooProdPdf") {
+        // LOG(logINFO) << "FindUniqueProdComponents " << Pdf->GetName() << " is no RooProdPdf. Adding it.";
+        spdlog::info("FindUniqueProdComponents {} is no RooProdPdf. Adding it. " , Pdf->GetName());
+        Components.add(*Pdf);
+        continue;
+      }
+      FindUniqueProdComponents(Pdf, Components);
+    }
+    delete pdfItr;
+  }
+  counter = 0;
 }

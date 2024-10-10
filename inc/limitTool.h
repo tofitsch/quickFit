@@ -102,7 +102,6 @@ NOTE: The script runs significantly faster when compiled
 #include "TGraph.h"
 
 #include "RooWorkspace.h"
-#include "RooNLLVar.h"
 #include "RooStats/ModelConfig.h"
 #include "RooDataSet.h"
 #include "RooRealVar.h"
@@ -149,17 +148,17 @@ private:
   int maxRetries;           // number of minimize(fcn) retries before giving up
 
   // don't touch!
-  std::map<RooNLLVar *, double> map_nll_muhat;
-  std::map<RooNLLVar *, double> map_muhat;
-  std::map<RooDataSet *, RooNLLVar *> map_data_nll;
-  std::map<RooNLLVar *, std::string> map_snapshots;
-  std::map<RooNLLVar *, std::map<double, double>> map_nll_mu_sigma;
+  std::map<RooAbsReal *, double> map_nll_muhat;
+  std::map<RooAbsReal *, double> map_muhat;
+  std::map<RooDataSet *, RooAbsReal *> map_data_nll;
+  std::map<RooAbsReal *, std::string> map_snapshots;
+  std::map<RooAbsReal *, std::map<double, double>> map_nll_mu_sigma;
   RooWorkspace *w;
   ModelConfig *mc;
   RooDataSet *data;
   RooRealVar *_firstPOI;
-  RooNLLVar *asimov_0_nll;
-  RooNLLVar *obs_nll;
+  RooAbsReal *asimov_0_nll;
+  RooAbsReal *obs_nll;
   int nrMinimize;
   int direction;
   int global_status;
@@ -174,14 +173,14 @@ public:
   // main
   void runAsymptoticsCLs(string outputFileName, const char *asimovDataName = "", double CL = 0.95);
 
-  double getLimit(RooNLLVar *nll, double initial_guess = 0);
-  double getSigma(RooNLLVar *nll, double mu, double muhat, double &qmu);
-  double getQmu(RooNLLVar *nll, double mu);
-  void saveSnapshot(RooNLLVar *nll, double mu);
-  void loadSnapshot(RooNLLVar *nll, double mu);
-  void doPredictiveFit(RooNLLVar *nll, double mu1, double m2, double mu);
-  RooNLLVar *createNLL(RooDataSet *_data);
-  double getNLL(RooNLLVar *nll);
+  double getLimit(RooAbsReal *nll, double initial_guess = 0);
+  double getSigma(RooAbsReal *nll, double mu, double muhat, double &qmu);
+  double getQmu(RooAbsReal *nll, double mu);
+  void saveSnapshot(RooAbsReal *nll, double mu);
+  void loadSnapshot(RooAbsReal *nll, double mu);
+  void doPredictiveFit(RooAbsReal *nll, double mu1, double m2, double mu);
+  RooAbsReal *createNLL(RooDataSet *_data);
+  double getNLL(RooAbsReal *nll);
   double findCrossing(double sigma_obs, double sigma, double muhat);
   void setMu(double mu);
   double getQmu95_brute(double sigma, double mu);
@@ -190,15 +189,20 @@ public:
   double calcPmu(double qmu_tilde, double sigma, double mu);
   double calcPb(double qmu_tilde, double sigma, double mu);
   double calcDerCLs(double qmu, double sigma, double mu);
-  int minimize(RooNLLVar* nll);
+  int minimize(RooAbsReal *nll);
   void setDoExp(bool flag) { doExp = flag; }
   void setDoObs(bool flag) { doObs = flag; }
 
   void unfoldConstraints(RooArgSet &initial, RooArgSet &final, RooArgSet &obs, RooArgSet &nuis, int &counter);
-  RooDataSet *makeAsimovData(bool doConditional, RooNLLVar *conditioning_nll, double mu_val, string *mu_str = NULL, string *mu_prof_str = NULL, double mu_val_profile = -999, bool doFit = true);
+  RooDataSet *makeAsimovData(bool doConditional, RooAbsReal *conditioning_nll, double mu_val, string *mu_str = NULL, string *mu_prof_str = NULL, double mu_val_profile = -999, bool doFit = true);
   void setBetterBands(bool flag) { betterBands = flag; }
   void setTestStatisticMode(int mode) { doTilde = mode; }
-  void setBlind(bool flag){doBlind=flag; conditionalExpected = 1 && !doBlind; doObs = 1 && !doBlind; }
+  void setBlind(bool flag)
+  {
+    doBlind = flag;
+    conditionalExpected = 1 && !doBlind;
+    doObs = 1 && !doBlind;
+  }
 };
 
 #endif
