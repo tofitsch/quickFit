@@ -291,11 +291,9 @@ void utils::FindUniqueProdComponents(RooProdPdf *Pdf, RooArgSet &Components)
   }
   else
   {
-    TIterator *pdfItr = pdfList.createIterator();
-    RooAbsArg *nextArg;
-    while ((nextArg = (RooAbsArg *)pdfItr->Next()))
+    for(auto pdfItr : pdfList)
     {
-      RooProdPdf *Pdf = (RooProdPdf *)nextArg;
+      RooProdPdf *Pdf = (RooProdPdf *)pdfItr;
       if (string(Pdf->ClassName()) != "RooProdPdf")
       {
         // LOG(logINFO) << "FindUniqueProdComponents " << Pdf->GetName() << " is no RooProdPdf. Adding it.";
@@ -305,7 +303,6 @@ void utils::FindUniqueProdComponents(RooProdPdf *Pdf, RooArgSet &Components)
       }
       FindUniqueProdComponents(Pdf, Components);
     }
-    delete pdfItr;
   }
   counter = 0;
 }
