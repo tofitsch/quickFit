@@ -132,7 +132,8 @@ int main( int argc, char** argv )
     #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
     ( "EvalBackend",  po::value<std::string>(&_EvalBackend)->default_value(_EvalBackend),
                          "Choose a likelihood evaluation backend: legacy (default), cpu, cuda, codegen, codegen_no_grad" )
-    #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+    #endif
+    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
     ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
                          "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
     #endif
@@ -278,9 +279,10 @@ int main( int argc, char** argv )
 
   #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
   fitter->setEvalBackend( _EvalBackend );
-  #elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
+  #endif
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
   fitter->setSamplingRelTol(_samplingRelTol);
-#endif
+  #endif
   // Sanity checks on model
   if (_checkWS)
   {
