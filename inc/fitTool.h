@@ -52,7 +52,7 @@ public:
   void setRangeName(TString rangeName) { _rangeName = rangeName; }          // Set fit range name
   void setSaveHesse(bool flag);                                             // Set save hessian matrix as multi-Gaussian
   void setFitHesse(bool flag) { _fitHesse = flag; }                         // Fit hessian matrix to optimize initial values
-  void setEvalBackend(TString str) { _EvalBackend = str; }                  // Choose a likelihood evaluation backend: legacy (default), cpu, cuda, codegen, codegen_no_grad.
+  void setEvalBackend(TString str) { _EvalBackend = str; }                  // Choose a likelihood evaluation backend: legacy, cpu, cuda, codegen, codegen_no_grad.
 
   // Status inquiry
   int getOptConst() { return _optConst; }                                   // Set constant optimization strategy
