@@ -47,7 +47,7 @@ bool _setSumW2 = false;
 float _samplingRelTol = -1.;
 bool _saveHesse = false;
 bool _fitHesse = false;
-std::string _EvalBackend = "legacy";
+std::string _EvalBackend = "";
 int fit_core(RooStats::ModelConfig *mc, RooDataSet *data, fitTool *fitter);
 int main(int argc, char **argv)
 {
@@ -125,7 +125,7 @@ int main(int argc, char **argv)
                          "Fit Hesse pdf to optimize variable values" )
    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
     ( "EvalBackend",  po::value<std::string>(&_EvalBackend)->default_value(_EvalBackend),
-                         "Choose a likelihood evaluation backend: legacy (default), cpu, cuda, codegen, codegen_no_grad" )
+                         "Choose a likelihood evaluation backend: legacy (default for ROOTv6.30), cpu (default for ROOTv6.32), cuda, codegen, codegen_no_grad" )
     #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
     ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
                          "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
@@ -258,9 +258,10 @@ int main(int argc, char **argv)
   fitter->setSaveHesse(_saveHesse);
   fitter->setFitHesse(_fitHesse);
 
-#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 30, 0)
-  fitter->setEvalBackend(_EvalBackend);
-#elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
+  if(!_EvalBackend.empty())  {
+    fitter->setEvalBackend(_EvalBackend);
+  }
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
   fitter->setSamplingRelTol(_samplingRelTol);
 #endif
   // Sanity checks on model

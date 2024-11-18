@@ -35,7 +35,13 @@ fitTool::fitTool()
   _samplingRelTol = -1.;
   _saveHesse = false;
   _fitHesse = false;
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 32, 0)
+  _EvalBackend = "cpu";
+#elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 30, 0)
   _EvalBackend = "legacy";
+#else
+  _EvalBackend = ""; 
+#endif
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
