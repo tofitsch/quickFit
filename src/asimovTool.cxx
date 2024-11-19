@@ -97,7 +97,7 @@ void asimovTool::generateAsimov(ModelConfig *mc, TString dataName)
 
     for (auto act : actionList)
     {
-      TString action = *act;
+      TString action = act;
       // Do fit
       if (action == FIT)
       {
