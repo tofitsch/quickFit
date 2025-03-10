@@ -22,6 +22,7 @@ std::string _fixNPStr = "";
 
 std::string _externalConstraint = "";
 std::string _asimovDataName = "";
+std::string _rangeName = "";
   
 bool _saveWS = false;
 bool _saveErrors = false;
@@ -34,17 +35,17 @@ int _optConst = 2;
 int _printLevel = -1;
 int _nCPU = 1;
 double _initial_guess = 1;
+int _muScanPoints = 0;
 bool _saveFitResult = false;
 bool _betterBands = true;
+bool _doExp = true;
 bool _doBlind = false;
 bool _GKIntegrator = false;
+bool _useBatch = false;
 float _samplingRelTol = -1.;
-int _testStatMode = 1; // 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive
-bool _doExp = true;
-bool _doObs = true;
-int _storageLevel = 0;
-float _errorLevel = -1;
-std::string _EvalBackend = "legacy";
+bool _chi2fit = false;
+bool _chi2constraints = true;
+int _nBands = 2;
 
 int main( int argc, char** argv )
 {
@@ -90,6 +91,14 @@ int main( int argc, char** argv )
       "Name of external constraint pdf to be included in the fit. If there are multiple of them, use comma to separate." )
     ( "saveErrors",    po::value<bool>(&_saveErrors)->default_value(_saveErrors),
       "Save errors in the TTree" )
+    ( "range,r",    po::value<std::string>(&_rangeName)->default_value(_rangeName),
+                         "Set fit range name" )
+    ( "chi2fit",  po::value<bool>(&_chi2fit)->default_value(_chi2fit),
+                         "Perform chi2 instead of NLL fit." )
+    ( "chi2constraints",  po::value<bool>(&_chi2constraints)->default_value(_chi2constraints),
+                         "Include constraint terms in chi2 fit." )
+    ( "nBands",  po::value<int>(&_nBands)->default_value(_nBands),
+                         "Number of +/- N sigma bands to calculate (default: 2)" )
     
     // Other
     ( "help,h",          "Print help message")
@@ -100,28 +109,21 @@ int main( int argc, char** argv )
       "Fix cache in RooStarMomentMorph." )
     ( "initialGuess",  po::value<double>(&_initial_guess)->default_value(_initial_guess),
       "Initial guess of expected limit." )
+    ( "muScanPoints",  po::value<int>(&_muScanPoints)->default_value(_muScanPoints),
+      "Additional points in range of mu to start minimisation at." )
     ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
       "Save fit result" )
     ( "betterBands",         po::value<bool>(&_betterBands)->default_value(_betterBands),
-      "Calculate corrected limit band." )
+      "Calculate corrected limit band" )
+    ( "doExp",         po::value<bool>(&_doExp)->default_value(_doExp),
+      "Calculate expected limits" )
     ( "doBlind",         po::value<bool>(&_doBlind)->default_value(_doBlind),
-      "Run blinded (expect only) limit." )
+      "Stay blind" )
     ( "GKIntegrator",  po::value<bool>(&_GKIntegrator)->default_value(_GKIntegrator),
       "Use Gauss Kronrod Integrator." )
-    ( "doExp",  po::value<bool>(&_doExp)->default_value(_doExp),
-      "Derive expected limit." )
-    ( "doObs",  po::value<bool>(&_doObs)->default_value(_doObs),
-      "Derive observed limit." )
-    ( "testStatMode",  po::value<int>(&_testStatMode)->default_value(_testStatMode),
-      "Test statistic mode. 0: q_mu; 1: q_mu_tilde, with unconditional fit allow going negative; 2: q_mu_tilde, with unconditional fit constrained to be positive" )      
-    ( "storageLevel",  po::value<int>(&_storageLevel)->default_value(_storageLevel),
-      "Set storage level." )
-    ( "errorLevel",  po::value<float>(&_errorLevel)->default_value(_errorLevel),
-      "Set error level." )    
-    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
-    ( "EvalBackend",  po::value<std::string>(&_EvalBackend)->default_value(_EvalBackend),
-                         "Choose a likelihood evaluation backend: legacy (default), cpu, cuda, codegen, codegen_no_grad" )
-    #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+    #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+    ( "useBatch",     po::value<bool>(&_useBatch)->default_value(_useBatch),
+                         "If using vectorize computation on CPU." )
     ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
                          "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
     #endif
@@ -229,12 +231,12 @@ int main( int argc, char** argv )
   fitter->setFixStarCache( _fixStarCache );
   fitter->saveFitResult( _saveFitResult);
   fitter->setGKIntegrator( _GKIntegrator );
-  fitter->setStorageLevel(_storageLevel);
-  fitter->setErrorLevel(_errorLevel);
   fitter->setBinnedLHAttr(mc);
-  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
-  fitter->setEvalBackend( _EvalBackend );
-  #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+  fitter->setRangeName(_rangeName);
+  fitter->setChi2Fit(_chi2fit);
+  fitter->setChi2Constraints(_chi2constraints);
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+  fitter->setBatchMode( _useBatch );
   fitter->setSamplingRelTol( _samplingRelTol );
   #endif
   
@@ -246,13 +248,10 @@ int main( int argc, char** argv )
   }
 
   // Set fit options
-  limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, _initial_guess);
+  limitTool *limitCalculator = new limitTool(ws, mc, data, fitter, firstPOI, _initial_guess, _muScanPoints, _nBands);
   limitCalculator->setBetterBands(_betterBands);
-  limitCalculator->setTestStatisticMode(_testStatMode);
   limitCalculator->setDoExp(_doExp);
-  limitCalculator->setDoObs(_doObs);
-  limitCalculator->setBlind(_doBlind);
-  
+  limitCalculator->setDoBlind(_doBlind);
   // Fitting 
   TStopwatch timer;
   spdlog::info("Starting limit setting...");

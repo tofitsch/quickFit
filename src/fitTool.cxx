@@ -1,5 +1,7 @@
 #include "fitTool.h"
 
+#include "RooConstraintSum.h"
+
 #include "spdlog/spdlog.h"
 
 fitTool::fitTool()
@@ -30,9 +32,17 @@ fitTool::fitTool()
   _errorLevel = -1;
   _doSumW2 = false;
   _samplingRelTol = -1.;
-  _saveHesse = false;
-  _fitHesse = false;
+  _chi2fit = false;
+  _chi2constraints = true;
+  _poissonerror = true;
+
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 32, 0)
+  _EvalBackend = "cpu";
+#elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 30, 0)
   _EvalBackend = "legacy";
+#else
+  _EvalBackend = ""; 
+#endif
 }
 
 bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
@@ -104,12 +114,12 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
         ok = false;
         continue;
       }
-      if (v->isConstant())
-      {
-        errors << "ERROR: nuisance parameter " << a->GetName() << " is constant\n";
-        ok = false;
-        continue;
-      }
+      // if (v->isConstant())
+      // {
+      //   errors << "ERROR: nuisance parameter " << a->GetName() << " is constant\n";
+      //   ok = false;
+      //   continue;
+      // }
       if (!pdf->dependsOn(*v))
       {
         errors << "WARNING: pdf does not depend on nuisance parameter, removing " << a->GetName() << "\n";
@@ -169,22 +179,6 @@ bool fitTool::checkModel(const RooStats::ModelConfig &model, bool throwOnFail)
 
 int fitTool::profileToData(ModelConfig *mc, RooAbsData *data)
 {
-  // Optimize intial values of parameters using saved Hesse pdf
-  if (_fitHesse)
-  {
-    TString hessePdfName = TString(mc->GetPdf()->GetName()) + "_hesse";
-    if (mc->GetWS()->pdf(hessePdfName))
-    {
-      spdlog::info("Optimize initial values of variables using Hesse pdf");
-      minimizeHessePdf(mc->GetWS()->pdf(hessePdfName));
-    }
-    else
-    {
-      spdlog::error("Required variable initial value optimization cannot be performed as the Hesse pdf is missing. Use current values in workspace");
-      _fitHesse = false;
-    }
-  }
-
   // -----------------------------------------------------------------------------------------------------
   setBinnedLHAttr(mc);
   if (_GKIntegrator)
@@ -192,6 +186,7 @@ int fitTool::profileToData(ModelConfig *mc, RooAbsData *data)
   unique_ptr<RooAbsReal> nll(createNLL(mc, data));
 
   minimize(nll.get(), mc);
+  spdlog::info("minimized nll value {}:", nll->getVal());
 
   if (_outputFile != "")
   {
@@ -289,21 +284,18 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
   {
     spdlog::info("Starting fit with HESSE...");
     _status += minim.hesse();
-    std::unique_ptr<RooFitResult> res_hesse(minim.save("hesse", ""));
-    res_hesse->Print();
-    if (_saveHesse)
-      createMultiGaus(mc, res_hesse.get());
+    minim.save("hesse", "")->Print();
   }
 
   // Copied from RooAbsPdf::fitTo()
-  if (_doSumW2 == 1 && minim.getNPar() > 0)
+  if (_chi2fit == 0 &&_doSumW2 == 1 && minim.getNPar() > 0)
   {
     spdlog::info("Evaluating SumW2 error...");
     // Make list of RooNLLVar components of FCN
-    std::unique_ptr<RooArgSet> comps(nll->getComponents());
-    std::vector<RooNLLVar *> nllComponents;
+    RooArgSet *comps = nll->getComponents();
+    vector<RooNLLVar *> nllComponents;
     nllComponents.reserve(comps->getSize());
-    std::unique_ptr<TIterator> citer(comps->createIterator());
+    TIterator *citer = comps->createIterator();
     RooAbsArg *arg;
     while ((arg = (RooAbsArg *)citer->Next()))
     {
@@ -312,16 +304,18 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
         continue;
       nllComponents.push_back(nllComp);
     }
+    delete citer;
+    delete comps;
 
     // Calculated corrected errors for weighted likelihood fits
-    std::unique_ptr<RooFitResult> rw(minim.save());
+    RooFitResult *rw = minim.save();
     for (vector<RooNLLVar *>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it)
     {
       (*it)->applyWeightSquared(kTRUE);
     }
     spdlog::info("Calculating sum-of-weights-squared correction matrix for covariance matrix");
     minim.hesse();
-    std::unique_ptr<RooFitResult> rw2(minim.save());
+    RooFitResult *rw2 = minim.save();
     for (vector<RooNLLVar *>::iterator it = nllComponents.begin(); nllComponents.end() != it; ++it)
     {
       (*it)->applyWeightSquared(kFALSE);
@@ -350,6 +344,9 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
       // Propagate corrected errors to parameters objects
       minim.applyCovarianceMatrix(matC);
     }
+
+    delete rw;
+    delete rw2;
   }
 
   if (_useMINOS > 0)
@@ -406,57 +403,117 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
   // RooAbsReal *nll = pdf->createNLL(*data, NumCPU(_nCPU,3),
   if (_fixStarCache)
     utils::fixRooStarCache(mc->GetWS());
-#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 30, 0)
+
   RooAbsReal *nll = nullptr;
-  const RooArgSet *condObs = mc->GetConditionalObservables();
-  if (condObs) {
+
+  if (_chi2fit == 0){
+#if ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
     nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
-                         Constrain(*mc->GetNuisanceParameters()),
-                         GlobalObservables(*mc->GetGlobalObservables()),
-                         ConditionalObservables(*condObs),
-                         ExternalConstraints(*_externalConstraint),EvalBackend(_EvalBackend.Data()));
-  }
-  else {
-    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
-                         Constrain(*mc->GetNuisanceParameters()),
-                         GlobalObservables(*mc->GetGlobalObservables()),
-                         ExternalConstraints(*_externalConstraint),EvalBackend(_EvalBackend.Data()));
-  }
-#elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
-  RooAbsReal *nll = nullptr;
-  const RooArgSet *condObs = mc->GetConditionalObservables();
-  if (condObs) {
-    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
-                         Constrain(*mc->GetNuisanceParameters()),
-                         GlobalObservables(*mc->GetGlobalObservables()),
-                         ConditionalObservables(*condObs),
-                         ExternalConstraints(*_externalConstraint));
-  }
-  else {
-    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
-                         Constrain(*mc->GetNuisanceParameters()),
-                         GlobalObservables(*mc->GetGlobalObservables()),
-                         ExternalConstraints(*_externalConstraint));
-  }
+			 Constrain(*mc->GetNuisanceParameters()),
+			 GlobalObservables(*mc->GetGlobalObservables()),
+			 ConditionalObservables(*mc->GetConditionalObservables()),
+			 ExternalConstraints(*_externalConstraint));
 #else
-  RooAbsReal *nll = NULL;
-  if(_rangeName != "")
-    nll = pdf->createNLL(*data, NumCPU(_nCPU),
-                         Constrain(*mc->GetNuisanceParameters()),
-                         GlobalObservables(*mc->GetGlobalObservables()),
-                         ConditionalObservables(*mc->GetConditionalObservables()),
-                         ExternalConstraints(*_externalConstraint), Range(_rangeName), SplitRange());
-  else
-    nll = pdf->createNLL(*data, NumCPU(_nCPU),
-                         Constrain(*mc->GetNuisanceParameters()),
-                         GlobalObservables(*mc->GetGlobalObservables()),
-                         ConditionalObservables(*mc->GetConditionalObservables()),
-                         ExternalConstraints(*_externalConstraint));
+    if(_rangeName != ""){
+      spdlog::info("Building optimized NLL with splitrange...");
+      nll = pdf->createNLL(*data, NumCPU(_nCPU),
+			   Constrain(*mc->GetNuisanceParameters()),
+			   GlobalObservables(*mc->GetGlobalObservables()),
+			   ConditionalObservables(*mc->GetConditionalObservables()),
+			   ExternalConstraints(*_externalConstraint), Range(_rangeName), SplitRange());
+    }  else {
+      spdlog::info("Building optimized NLL without splitrange...");
+      nll = pdf->createNLL(*data, NumCPU(_nCPU),
+			   Constrain(*mc->GetNuisanceParameters()),
+			   GlobalObservables(*mc->GetGlobalObservables()),
+			   ConditionalObservables(*mc->GetConditionalObservables()),
+			   ExternalConstraints(*_externalConstraint));
+    }
+
 #endif
+  }
+  else {
+    RooDataHist* dh = new RooDataHist("dh", "dh", *(RooArgSet*)mc->GetObservables(), *data);
+    RooAbsReal* chi2 = nullptr;
+    if(_rangeName != ""){
+      if (_poissonerror) {
+	spdlog::info("Building chi2 with splitrange and Poisson error...");
+	chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson), RooFit::Range(_rangeName), RooFit::SplitRange(false));
+      } else {
+	spdlog::info("Building chi2 with splitrange and SumW2 error...");
+	chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::SumW2), RooFit::Range(_rangeName), RooFit::SplitRange(false));
+      }
+    } else {
+      if (_poissonerror) {
+	spdlog::info("Building chi2 without splitrange and Poisson error...");
+	chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson));
+      } else {
+	spdlog::info("Building chi2 without splitrange and SumW2 error...");
+	chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::SumW2));
+      }
+    }
+    RooFormulaVar* half_chi2 = new RooFormulaVar("half_chi2", "0.5*@0", RooArgList(*chi2));
+    // NLL = 1/2*chi2
+
+    if (_paramList != nullptr){
+      for (RooAbsArg* arg : *_paramList){
+	RooRealVar* par = (RooRealVar*)arg;
+	double poimin = par->getMin();
+	double poimax = par->getMax();
+
+	if (poimin == poimax){
+	  spdlog::info("Setting parameter {} constant.", par->GetName());
+	  par->setConstant();
+	}
+      }
+    }
+
+    if (_chi2constraints == 1){
+      RooWorkspace* w = mc->GetWS();
+      RooArgSet constraints;
+      for (const auto _pdf: mc->GetWS()->allPdfs()){
+	std::string _name = _pdf->GetName();
+	if (_name.find("ConstraintPdf") != std::string::npos || _name.find("constr__") != std::string::npos){
+	  spdlog::info("Constraining parameter {}.", _name);
+	  constraints.add(*_pdf);
+	}
+      }
+
+      // crashes if "channellist" still in set of observables for RooConstraintSum
+      RooArgSet realobs;
+      for (const auto x : *(mc->GetObservables())){
+	if (x->InheritsFrom("RooRealVar")){
+	  realobs.add(*x);
+	}
+      }
+
+      // commented out, bc/ it includes "obs_x_channelname" in parameters and finds 0 derivative in minimization:
+      // RooConstraintSum* constraint_sum = new RooConstraintSum("constraint_sum", "constraint_sum", constraints, realobs);
+      RooConstraintSum* constraint_sum = new RooConstraintSum("constraint_sum", "constraint_sum", constraints, RooArgSet());
+      RooFormulaVar* constrained_chi2 = new RooFormulaVar("constrained_chi2", "@0+@1", RooArgList(*half_chi2, *constraint_sum));
+      // NLL = 1/2*chi2 + 1/2*sum((theta_i-theta^tilde_i)^2)
+      // RooConstraintSum = 1/2*sum((theta_i-theta^tilde_i)^2)
+
+      spdlog::info("chi2: {}", chi2->getVal());
+      spdlog::info("half_chi2: {}", half_chi2->getVal());
+      spdlog::info("constraint_sum: {}", constraint_sum->getVal());
+      spdlog::info("constrained_chi2: {}", constrained_chi2->getVal());
+	
+      nll = constrained_chi2;
+    }
+    else {
+      nll = half_chi2;
+    }
+
+    nll->Print();
+  }
+
   if (_fixStarCache)
     utils::fixRooStarCache(mc->GetWS()); // needs to be done twice.
-  nll->enableOffsetting(_nllOffset);
 
+  if (_chi2fit == 0)
+    nll->enableOffsetting(_nllOffset);
+  
   timer1.Stop();
   double t_cpu_ = timer1.CpuTime() / 60.;
   double t_real_ = timer1.RealTime() / 60.;
@@ -474,55 +531,4 @@ void fitTool::setStorageLevel(int level)
   ROOT::Math::IOptions *opt = &ROOT::Math::MinimizerOptions::Default(_minAlgo);
   opt->SetValue("StorageLevel", level);
   ROOT::Math::MinimizerOptions::SetDefaultExtraOptions(opt);
-}
-
-void fitTool::setSaveHesse(bool flag)
-{
-  _saveHesse = flag;
-
-  // Sanity checks
-  if (_saveHesse)
-  {
-    if (_outputFile == "")
-      auxUtils::alertAndAbort("Request saving Hesse pdf in output file while output file name is not provided");
-
-    if(!_saveWS)
-    {
-      spdlog::warn("Request saving Hesse pdf in output file. Enable workspace saving");
-      _saveWS = true;
-    }
-
-    if(!_useHESSE)
-    {
-      spdlog::warn("Request saving Hesse pdf in output file. Enable hesse algorithm");
-      _useHESSE = true;
-    }
-  }
-}
-
-void fitTool::createMultiGaus(ModelConfig *mc, RooFitResult *res)
-{
-  TString pdfName = TString(mc->GetPdf()->GetName()) + "_hesse";
-  std::unique_ptr<RooAbsPdf> gaus(res->createHessePdf(res->floatParsFinal()));
-  gaus->SetName(pdfName);
-  mc->GetWS()->import(*gaus);
-  spdlog::info("Hesse pdf {} saved in workspace {}", pdfName.Data(), mc->GetWS()->GetName());
-}
-
-double fitTool::minimizeHessePdf(RooAbsPdf *pdf)
-{
-  RooFormulaVar nll("nll", "-log(@0)", RooArgList(*pdf));
-
-  RooMinimizer minim(nll);
-  minim.setErrorLevel(0.5);
-  minim.setStrategy(1);
-  minim.setPrintLevel(0);
-  minim.setProfile();
-  minim.setEps(1e-3);
-  minim.setOffsetting(0);
-  minim.optimizeConst(2);
-  minim.setMinimizerType("Minuit2");
-  minim.minimize("Minuit2", "Migrad");
-
-  return 2*nll.getVal();
 }

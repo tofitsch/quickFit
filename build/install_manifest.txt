@@ -1,0 +1,8 @@
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/lib/libquick_rdict.pcm
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/lib/libquick.rootmap
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/bin/quickAsimov
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/bin/quickFit
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/bin/quickLimit
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/bin/quickRebin
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/bin/quickToy
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/lib/libquick.so
