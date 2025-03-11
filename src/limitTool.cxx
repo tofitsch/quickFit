@@ -1,5 +1,7 @@
 #include "limitTool.h"
 
+// #include "RooFitExtensions/IteratorCompat.h"
+
 #include "spdlog/spdlog.h"
 //////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////
@@ -56,7 +58,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   }
 
   // RooAbsPdf* pdf = mc->GetPdf();
-  obs_nll = createNLL(data); //(RooNLLVar*)pdf->createNLL(*data);
+  obs_nll = createNLL(data);
   map_snapshots[obs_nll] = "nominalGlobs";
   map_data_nll[data] = obs_nll;
   w->saveSnapshot("nominalGlobs", *mc->GetGlobalObservables());
@@ -69,7 +71,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
 
   int asimov0_status = global_status;
 
-  asimov_0_nll = createNLL(asimovData_0); //(RooNLLVar*)pdf->createNLL(*asimovData_0);
+  asimov_0_nll = createNLL(asimovData_0);
   map_snapshots[asimov_0_nll] = "conditionalGlobs_0";
   map_data_nll[asimovData_0] = asimov_0_nll;
   setMu(0);
@@ -125,7 +127,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
         pr_val = 0;
       RooDataSet *asimovData_N = makeAsimovData(1, asimov_0_nll, NtimesSigma, &muStr, &muStrPr, pr_val, 0);
 
-      RooNLLVar *asimov_N_nll = createNLL(asimovData_N); //(RooNLLVar*)pdf->createNLL(*asimovData_N);
+      RooNLLVar *asimov_N_nll = createNLL(asimovData_N);
       map_data_nll[asimovData_N] = asimov_N_nll;
       map_snapshots[asimov_N_nll] = "conditionalGlobs" + muStrPr;
       w->loadSnapshot(map_snapshots[asimov_N_nll].c_str());
@@ -163,9 +165,9 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   bool hasFailures = false;
   if (obs_status != 0 || med_status != 0 || asimov0_status != 0)
     hasFailures = true;
-  for (map<int, int>::iterator itr = N_status.begin(); itr != N_status.end(); itr++)
+  for (auto itr : N_status)
   {
-    if (itr->second != 0)
+    if (itr.second != 0)
       hasFailures = true;
   }
   if (hasFailures)
@@ -173,9 +175,9 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
     spdlog::error("--------------------------------");
     spdlog::error("Unresolved fit failures detected");
     spdlog::error("Asimov0:  {}", asimov0_status);
-    for (map<int, int>::iterator itr = N_status.begin(); itr != N_status.end(); itr++)
+    for (auto itr : N_status)
     {
-      spdlog::error("{+}sigma:  {}", itr->first, itr->second);
+      spdlog::error("+{}sigma:  {}", itr.first, itr.second);
     }
     spdlog::error("Median:   {}", med_status);
     spdlog::error("Observed: {}", obs_status);
@@ -514,9 +516,9 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess, int iteration)
     }
 
     double corr = damping_factor * (mu_guess - findCrossing(sigma_guess, sigma_b, muhat));
-    for (map<double, double>::iterator itr = guess_to_corr.begin(); itr != guess_to_corr.end(); itr++)
+    for (auto itr : guess_to_corr)
     {
-      if (fabs(itr->first - (mu_guess - corr)) < direction * mu_guess * 0.02 && fabs(corr) > direction * mu_guess * precision)
+      if (fabs(itr.first - (mu_guess - corr)) < direction * mu_guess * 0.02 && fabs(corr) > direction * mu_guess * precision)
       {
         damping_factor *= 0.8;
         spdlog::info("Changing damping factor to {}, nrDamping = {}", damping_factor, nrDamping);
@@ -624,27 +626,26 @@ void limitTool::doPredictiveFit(RooNLLVar *nll, double mu1, double mu2, double m
   double *theta_mu1 = new double[nrNuis];
   double *theta_mu2 = new double[nrNuis];
 
-  TIterator *itr = nuis->createIterator();
-  RooRealVar *var;
   int counter = 0;
   loadSnapshot(nll, mu1);
-  while ((var = (RooRealVar *)itr->Next()))
+  for (auto it : *nuis)
   {
+    RooRealVar *var = dynamic_cast<RooRealVar *>(it);
     theta_mu1[counter++] = var->getVal();
   }
 
-  itr->Reset();
   counter = 0;
   loadSnapshot(nll, mu2);
-  while ((var = (RooRealVar *)itr->Next()))
+  for (auto it : *nuis)
   {
+    RooRealVar *var = dynamic_cast<RooRealVar *>(it);
     theta_mu2[counter++] = var->getVal();
   }
 
-  itr->Reset();
   counter = 0;
-  while ((var = (RooRealVar *)itr->Next()))
+  for (auto it : *nuis)
   {
+    RooRealVar *var = dynamic_cast<RooRealVar *>(it);
     double m = (theta_mu2[counter] - theta_mu1[counter]) / (mu2 - mu1);
     double b = theta_mu2[counter] - m * mu2;
     double theta_extrap = m * mu + b;
@@ -653,17 +654,13 @@ void limitTool::doPredictiveFit(RooNLLVar *nll, double mu1, double mu2, double m
     counter++;
   }
 
-  delete itr;
   delete[] theta_mu1;
   delete[] theta_mu2;
 }
 
 RooNLLVar *limitTool::createNLL(RooDataSet *_data)
 {
-  // RooArgSet nuis = *mc->GetNuisanceParameters();
-  // RooNLLVar* nll = (RooNLLVar*)mc->GetPdf()->createNLL(*_data, Constrain(nuis));
-  // return nll;
-  return (RooNLLVar *)_fitter->createNLL(mc, _data);
+  return (RooNLLVar*)_fitter->createNLL(mc, _data);
 }
 
 double limitTool::getNLL(RooNLLVar *nll)
@@ -712,9 +709,9 @@ double limitTool::findCrossing(double sigma_obs, double sigma, double muhat)
     double dqmu_dmu = 2 * (mu_guess - muhat) / sigma_obs_extrap / sigma_obs_extrap - 2 * qmu * eps;
 
     double corr = damping_factor * (qmu - qmu95) / dqmu_dmu;
-    for (map<double, double>::iterator itr = guess_to_corr.begin(); itr != guess_to_corr.end(); itr++)
+    for (auto itr : guess_to_corr)
     {
-      if (fabs(itr->first - mu_guess) < direction * mu_guess * precision)
+      if (fabs(itr.first - mu_guess) < direction * mu_guess * precision)
       {
         damping_factor *= 0.8;
         if (verbose)
@@ -803,9 +800,9 @@ double limitTool::getQmu95(double sigma, double mu)
       }
 
       double corr = damping_factor * (calcCLs(qmu95_guess, sigma, mu) - target_CLs) / calcDerCLs(qmu95_guess, sigma, mu);
-      for (map<double, double>::iterator itr = guess_to_corr.begin(); itr != guess_to_corr.end(); itr++)
+      for (auto itr : guess_to_corr)
       {
-        if (fabs(itr->first - qmu95_guess) < 2 * qmu95_guess * precision)
+        if (fabs(itr.first - qmu95_guess) < 2 * qmu95_guess * precision)
         {
           damping_factor *= 0.8;
           if (verbose)
@@ -923,7 +920,7 @@ double limitTool::calcDerCLs(double qmu, double sigma, double mu)
 int limitTool::minimize(RooNLLVar *nll)
 {
   nrMinimize++;
-  RooAbsReal *fcn = (RooAbsReal *)nll;
+  RooNLLVar *fcn = (RooNLLVar *)nll;
    _fitter->minimize(fcn, mc);
   return _fitter->status();
 }
@@ -939,10 +936,10 @@ void limitTool::unfoldConstraints(RooArgSet &initial, RooArgSet &final, RooArgSe
     final.Print("v");
     exit(1);
   }
-  TIterator *itr = initial.createIterator();
-  RooAbsPdf *pdf;
-  while ((pdf = (RooAbsPdf *)itr->Next()))
+
+  for (auto it : initial)
   {
+    RooAbsPdf *pdf = dynamic_cast<RooAbsPdf *>(it);
     RooArgSet nuis_tmp = nuis;
     RooArgSet constraint_set(*pdf->getAllConstraints(obs, nuis_tmp, false));
     // if (constraint_set.getSize() > 1)
@@ -958,7 +955,6 @@ void limitTool::unfoldConstraints(RooArgSet &initial, RooArgSet &final, RooArgSe
       final.add(*pdf);
     }
   }
-  delete itr;
 }
 
 RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditioning_nll, double mu_val, string *mu_str, string *mu_prof_str, double mu_val_profile, bool doFit)
@@ -1003,26 +999,23 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
   int counter_tmp = 0;
   unfoldConstraints(constraint_set_tmp, constraint_set, mc_obs, mc_nuis_tmp, counter_tmp);
 
-  TIterator *cIter = constraint_set.createIterator();
-  RooAbsArg *arg;
-  while ((arg = (RooAbsArg *)cIter->Next()))
+  for (auto cIt : constraint_set)
   {
+    RooAbsArg *arg = cIt;
     RooAbsPdf *pdf = (RooAbsPdf *)arg;
     if (!pdf)
       continue;
 
-    TIterator *nIter = mc_nuis.createIterator();
     RooRealVar *thisNui = NULL;
-    RooAbsArg *nui_arg;
-    while ((nui_arg = (RooAbsArg *)nIter->Next()))
+    for (auto nIt : mc_nuis)
     {
+      RooAbsArg *nui_arg = nIt;
       if (pdf->dependsOn(*nui_arg))
       {
         thisNui = (RooRealVar *)nui_arg;
         break;
       }
     }
-    delete nIter;
 
     // RooRealVar* thisNui = (RooRealVar*)pdf->getObservables();
 
@@ -1033,14 +1026,12 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
     components->remove(*pdf);
     if (components->getSize())
     {
-      TIterator *itr1 = components->createIterator();
-      RooAbsArg *arg1;
-      while ((arg1 = (RooAbsArg *)itr1->Next()))
+      for (auto it1 : *components)
       {
-        TIterator *itr2 = components->createIterator();
-        RooAbsArg *arg2;
-        while ((arg2 = (RooAbsArg *)itr2->Next()))
+        RooAbsArg *arg1 = it1;
+        for (auto it2 : *components)
         {
+          RooAbsArg *arg2 = it2;
           if (arg1 == arg2)
             continue;
           if (arg2->dependsOn(*arg1))
@@ -1048,9 +1039,7 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
             components->remove(*arg1);
           }
         }
-        delete itr2;
       }
-      delete itr1;
     }
     if (components->getSize() > 1)
     {
@@ -1062,18 +1051,16 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
       thisNui = (RooRealVar *)components->first();
     }
 
-    TIterator *gIter = mc_globs.createIterator();
     RooRealVar *thisGlob = NULL;
-    RooAbsArg *glob_arg;
-    while ((glob_arg = (RooAbsArg *)gIter->Next()))
+    for (auto gIt : mc_globs)
     {
+      RooAbsArg *glob_arg = gIt;
       if (pdf->dependsOn(*glob_arg))
       {
         thisGlob = (RooRealVar *)glob_arg;
         break;
       }
     }
-    delete gIter;
 
     if (!thisNui || !thisGlob)
     {
@@ -1088,7 +1075,6 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
     nui_list.add(*thisNui);
     glob_list.add(*thisGlob);
   }
-  delete cIter;
 
   // save the snapshots of nominal parameters, but only if they're not already saved
   w->saveSnapshot("tmpGlobs", *mc->GetGlobalObservables());

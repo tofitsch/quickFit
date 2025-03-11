@@ -625,16 +625,8 @@ CMakeFiles/quick.dir/src/asimovTool.cxx.o: \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooAbsCategoryLValue.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooAbsCategory.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooAbsLValue.h \
- /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooNLLVar.h \
- /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooAbsOptTestStatistic.h \
- /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooAbsTestStatistic.h \
- /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TStopwatch.h \
- /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/Math/Util.h \
- /cvmfs/sft.cern.ch/lcg/releases/gcc/11.3.0-de683/x86_64-el9/include/c++/11.3.0/numeric \
- /cvmfs/sft.cern.ch/lcg/releases/gcc/11.3.0-de683/x86_64-el9/include/c++/11.3.0/bits/stl_numeric.h \
- /cvmfs/sft.cern.ch/lcg/releases/gcc/11.3.0-de683/x86_64-el9/include/c++/11.3.0/pstl/glue_numeric_defs.h \
- /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooCategoryProxy.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooSimultaneous.h \
+ /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooCategoryProxy.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooCBShape.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooRandom.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooFitResult.h \
@@ -644,6 +636,9 @@ CMakeFiles/quick.dir/src/asimovTool.cxx.o: \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooMinimizer.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooFit/TestStatistics/RooAbsL.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/Math/Util.h \
+ /cvmfs/sft.cern.ch/lcg/releases/gcc/11.3.0-de683/x86_64-el9/include/c++/11.3.0/numeric \
+ /cvmfs/sft.cern.ch/lcg/releases/gcc/11.3.0-de683/x86_64-el9/include/c++/11.3.0/bits/stl_numeric.h \
+ /cvmfs/sft.cern.ch/lcg/releases/gcc/11.3.0-de683/x86_64-el9/include/c++/11.3.0/pstl/glue_numeric_defs.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooFit/TestStatistics/LikelihoodWrapper.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/Fit/ParameterSettings.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooFit/TestStatistics/LikelihoodGradientWrapper.h \
@@ -683,6 +678,13 @@ CMakeFiles/quick.dir/src/asimovTool.cxx.o: \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooNumIntConfig.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooCategory.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooUniform.h \
+ /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooMultiVarGaussian.h \
+ /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixD.h \
+ /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDfwd.h \
+ /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TVectorD.h \
+ /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TVectorT.h \
+ /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDSparse.h \
+ /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDSparsefwd.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooBinning.h \
  /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooFormulaVar.h \
  /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/RooStatsHead.h \

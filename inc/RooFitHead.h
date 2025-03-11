@@ -17,7 +17,6 @@
 #include <RooCategory.h>
 #include <RooArgSet.h>
 #include <RooDataHist.h>
-#include <RooNLLVar.h>
 #include <RooSimultaneous.h>
 #include <RooExponential.h>
 #include <RooGlobalFunc.h>
@@ -45,7 +44,7 @@
 #include <RooRealSumPdf.h>
 #include <RooNumIntConfig.h>
 #include <RooUniform.h>
+#include <RooMultiVarGaussian.h>
 #include <RooBinning.h>
 #include <RooFormulaVar.h>
-
 #endif

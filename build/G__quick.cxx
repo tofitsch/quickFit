@@ -35,14 +35,14 @@
 #include "TDataMember.h"
 
 // Header files passed as explicit arguments
-#include "CommonHead.h"
-#include "RooFitHead.h"
-#include "RooStatsHead.h"
-#include "asimovTool.h"
-#include "auxUtils.h"
-#include "fitTool.h"
-#include "limitTool.h"
-#include "utils.h"
+#include "inc/CommonHead.h"
+#include "inc/RooFitHead.h"
+#include "inc/RooStatsHead.h"
+#include "inc/asimovTool.h"
+#include "inc/auxUtils.h"
+#include "inc/fitTool.h"
+#include "inc/limitTool.h"
+#include "inc/utils.h"
 
 // Header files passed via #pragma extra_include
 
@@ -52,23 +52,24 @@ namespace std {} using namespace std;
 namespace {
   void TriggerDictionaryInitialization_libquick_Impl() {
     static const char* headers[] = {
-"CommonHead.h",
-"RooFitHead.h",
-"RooStatsHead.h",
-"asimovTool.h",
-"auxUtils.h",
-"fitTool.h",
-"limitTool.h",
-"utils.h",
+"inc/CommonHead.h",
+"inc/RooFitHead.h",
+"inc/RooStatsHead.h",
+"inc/asimovTool.h",
+"inc/auxUtils.h",
+"inc/fitTool.h",
+"inc/limitTool.h",
+"inc/utils.h",
 nullptr
     };
     static const char* includePaths[] = {
 "/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include",
-"/cvmfs/sft.cern.ch/lcg/views/LCG_105/x86_64-el9-gcc11-opt/include",
 "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/xmlAnaWSBuilder/RooFitExtensions",
 "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/xmlAnaWSBuilder/RooFitExtensions/RooFitExtensions",
 "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc",
+"/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/src",
 "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit",
+"/cvmfs/sft.cern.ch/lcg/views/LCG_105/x86_64-el9-gcc11-opt/include",
 "/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/",
 "/afs/cern.ch/work/a/agekow/tlarun3/FrequentistFramework/quickFit/build/",
 nullptr
@@ -86,14 +87,14 @@ extern int __Cling_AutoLoading_Map;
 
 #define _BACKWARD_BACKWARD_WARNING_H
 // Inline headers
-#include "CommonHead.h"
-#include "RooFitHead.h"
-#include "RooStatsHead.h"
-#include "asimovTool.h"
-#include "auxUtils.h"
-#include "fitTool.h"
-#include "limitTool.h"
-#include "utils.h"
+#include "inc/CommonHead.h"
+#include "inc/RooFitHead.h"
+#include "inc/RooStatsHead.h"
+#include "inc/asimovTool.h"
+#include "inc/auxUtils.h"
+#include "inc/fitTool.h"
+#include "inc/limitTool.h"
+#include "inc/utils.h"
 
 #undef  _BACKWARD_BACKWARD_WARNING_H
 )DICTPAYLOAD";

@@ -160,7 +160,7 @@ TXMLNode.h
 TXMLAttr.h
 -
 
-/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/LinkDef.h
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/LinkDef.hh
 
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/RooFitHead.h
 RooRealVar.h
@@ -194,8 +194,6 @@ RooCategory.h
 RooArgSet.h
 -
 RooDataHist.h
--
-RooNLLVar.h
 -
 RooSimultaneous.h
 -
@@ -250,6 +248,8 @@ RooRealSumPdf.h
 RooNumIntConfig.h
 -
 RooUniform.h
+-
+RooMultiVarGaussian.h
 -
 RooBinning.h
 -
@@ -351,8 +351,6 @@ TGraph.h
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/TGraph.h
 RooWorkspace.h
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/RooWorkspace.h
-RooNLLVar.h
-/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/RooNLLVar.h
 RooStats/ModelConfig.h
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/RooStats/ModelConfig.h
 RooDataSet.h
@@ -371,6 +369,8 @@ RooSimultaneous.h
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/RooSimultaneous.h
 RooProduct.h
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/RooProduct.h
+RooNLLVar.h
+-
 map
 -
 iostream
@@ -378,6 +378,8 @@ iostream
 sstream
 -
 iomanip
+-
+cmath
 -
 fitTool.h
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/fitTool.h
@@ -1794,6 +1796,22 @@ vector
 stack
 -
 map
+-
+
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooMultiVarGaussian.h
+RooAbsPdf.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooAbsPdf.h
+RooListProxy.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooListProxy.h
+TMatrixDSym.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDSym.h
+TMatrixD.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixD.h
+TVectorD.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TVectorD.h
+map
+-
+vector
 -
 
 /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RooNLLVar.h
@@ -3550,7 +3568,27 @@ algorithm
 TMatrixF.h
 /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixF.h
 
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixD.h
+TMatrixT.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixT.h
+TMatrixDfwd.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDfwd.h
+TMatrixDUtils.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDUtils.h
+
 /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDBasefwd.h
+RtypesCore.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RtypesCore.h
+
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDSparse.h
+TMatrixTSparse.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixTSparse.h
+TMatrixDSparsefwd.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDSparsefwd.h
+TMatrixDUtils.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDUtils.h
+
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDSparsefwd.h
 RtypesCore.h
 /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/RtypesCore.h
 
@@ -3989,6 +4027,18 @@ TMatrix.h
 /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrix.h
 TMath.h
 /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMath.h
+
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TVectorD.h
+TVectorT.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TVectorT.h
+TVectorDfwd.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TVectorDfwd.h
+TMatrixD.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixD.h
+TMatrixDSym.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDSym.h
+TMatrixDSparse.h
+/cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TMatrixDSparse.h
 
 /cvmfs/sft.cern.ch/lcg/releases/ROOT/6.30.02-fb5be/x86_64-el9-gcc11-opt/include/TVectorDfwd.h
 RtypesCore.h

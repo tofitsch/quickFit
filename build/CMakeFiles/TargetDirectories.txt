@@ -1,10 +1,12 @@
-/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/G__quick.dir
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/quick.dir
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/G__quick.dir
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/quickAsimov.dir
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/quickFit.dir
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/quickLimit.dir
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/quickPull.dir
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/quickRebin.dir
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/quickToy.dir
+/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/test.dir
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/edit_cache.dir
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/rebuild_cache.dir
 /afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/CMakeFiles/list_install_components.dir

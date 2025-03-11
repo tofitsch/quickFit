@@ -8,7 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
   )
 # The set of files for implicit dependencies of each language:
 set(CMAKE_DEPENDS_CHECK_CXX
-  "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/LinkDef.h" "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/G__quick.cxx"
+  "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/LinkDef.hh" "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/G__quick.cxx"
   "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/CommonHead.h" "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/G__quick.cxx"
   "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/RooFitHead.h" "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/G__quick.cxx"
   "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc/RooStatsHead.h" "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/build/G__quick.cxx"
@@ -31,6 +31,8 @@ set(CMAKE_CXX_TARGET_INCLUDE_PATH
   "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/xmlAnaWSBuilder/RooFitExtensions"
   "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/xmlAnaWSBuilder/RooFitExtensions/RooFitExtensions"
   "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/inc"
+  "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit/src"
+  "/afs/cern.ch/user/a/agekow/work/tlarun3/FrequentistFramework/quickFit"
   )
 
 # The set of dependency files which are needed:

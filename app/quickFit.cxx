@@ -3,6 +3,7 @@
 #include "RooStatsHead.h"
 
 #include <boost/program_options.hpp>
+// #include <RooFitExtensions/IteratorCompat.h>
 
 #include "fitTool.h"
 #include "auxUtils.h"
@@ -19,6 +20,7 @@ std::string _mcName = "ModelConfig";
 std::string _snapshot = "";
 
 std::string _poiStr = "";
+std::string _minosParsStr = "";
 std::string _fixNPStr = "";
 std::string _fixAttStr = "";
 
@@ -49,9 +51,10 @@ bool _chi2fit = false;
 bool _chi2constraints = true;
 bool _poissonerror = true;
 
+bool _saveHesse = false;
+bool _fitHesse = false;
+
 std::string _EvalBackend = "";
-
-
 
 int main( int argc, char** argv )
 {
@@ -86,7 +89,9 @@ int main( int argc, char** argv )
     ( "hesse",         po::value<bool>(&_useHESSE)->default_value(_useHESSE),
                          "Estimate errors with HESSE after fit" )
     ( "minos",         po::value<int>(&_useMINOS)->default_value(_useMINOS),
-                         "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs)" )
+                         "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs) 4 (your choice in minos_params)" )
+    ( "minos_params",  po::value<std::string>(&_minosParsStr),  
+                         "Specify params to be fitted with MINOS" )                     
     ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
                          "Save fit result" )
     ( "nllOffset",     po::value<bool>(&_nllOffset)->default_value(_nllOffset),         
@@ -135,7 +140,6 @@ int main( int argc, char** argv )
     #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
     ( "EvalBackend",  po::value<std::string>(&_EvalBackend)->default_value(_EvalBackend),
                          "Choose a likelihood evaluation backend: legacy (default for ROOTv6.30), cpu (default for ROOTv6.32), cuda, codegen, codegen_no_grad" )
-
     ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
                          "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
     #endif
@@ -168,11 +172,24 @@ int main( int argc, char** argv )
     return 0;
   }
 
-  RooMsgService::instance().getStream(1).removeTopic(RooFit::NumIntegration) ;
-  RooMsgService::instance().getStream(1).removeTopic(RooFit::Fitting) ;
-  RooMsgService::instance().getStream(1).removeTopic(RooFit::Minimization) ;
-  RooMsgService::instance().getStream(1).removeTopic(RooFit::InputArguments) ;
-  RooMsgService::instance().getStream(1).removeTopic(RooFit::Eval) ;
+  // handle MINOS different options
+  if (_useMINOS==4 && !vm.count("minos_params"))
+  {
+    spdlog::error("Please provide a list of params where to run MINOS with minos_params");
+    return 999;
+  }
+
+  if (vm.count("minos_params") && _useMINOS!=4)
+  {
+    spdlog::warn("Run MINOS on minos_params list, ignoring the provided minos {} option",  _useMINOS);
+    _useMINOS = 4;
+  }
+
+  RooMsgService::instance().getStream(1).removeTopic(RooFit::NumIntegration);
+  RooMsgService::instance().getStream(1).removeTopic(RooFit::Fitting);
+  RooMsgService::instance().getStream(1).removeTopic(RooFit::Minimization);
+  RooMsgService::instance().getStream(1).removeTopic(RooFit::InputArguments);
+  RooMsgService::instance().getStream(1).removeTopic(RooFit::Eval);
   RooMsgService::instance().setGlobalKillBelow(RooFit::ERROR);
   
   // Get workspace, model, and data from file
@@ -210,10 +227,7 @@ int main( int argc, char** argv )
   ws->saveSnapshot( "original", everything);
 
   // Prepare model as expected
-  RooStats::SetAllConstant( *mc->GetGlobalObservables(), true ); // Fix all global observables
-  RooStats::SetAllConstant( *mc->GetNuisanceParameters(), false ); // Float all nuisance parameters
-  RooStats::SetAllConstant( *mc->GetParametersOfInterest(), true ); // Fix all the POIs
-
+  utils::prepareModel(mc);
   utils::loadSnapshot(ws, _snapshot); // Load snapshot (which may overwrite the fix/float status of NP/GO/POI above, so be careful and make sure you understand the content of the snapshot)
 
   
@@ -240,44 +254,52 @@ int main( int argc, char** argv )
   // Prepare parameters of interest
   utils::setupPOI(mc, _poiStr, &fitPOIs);
 
-  std::cout<<std::endl<<"Summary of POI setup in the likelihood model"<<std::endl;
+  RooArgSet minosParams;
+  // Prepare parameters for minos fit
+  utils::setupMINOSparams(mc, _minosParsStr, &minosParams);
+
+  spdlog::info("Summary of POI setup in the likelihood model");
   fitPOIs.Print("v");
 
   // Set fit options
   fitTool *fitter = new fitTool();
-  fitter->setMinAlgo( (TString) _minAlgo );
-  fitter->useHESSE( _useHESSE );
-  fitter->useMINOS( _useMINOS );
-  fitter->useSIMPLEX( _useSIMPLEX );
-  fitter->setNLLOffset( _nllOffset );
-  fitter->setTolerance( _minTolerance );
-  fitter->setStrategy( _minStrategy );
-  fitter->setOptConst( _optConst );
-  fitter->setPrintLevel( _printLevel );
-  fitter->setNCPU( _nCPU );
-  fitter->setOutputFile( (TString) _outputFile );
-  fitter->setSnapshotName( (TString) _ssname );
-  fitter->saveWorkspace( _saveWS );
-  fitter->saveErrors( _saveErrors );
-  fitter->setFixStarCache( _fixStarCache );
-  fitter->setExternalConstraint( &externalConstrSet );
-  fitter->setParamList( &fitPOIs );
-  fitter->setGKIntegrator( _GKIntegrator );
-  fitter->setSaveNP( _saveNP );
-  fitter->saveFitResult( _saveFitResult);
-  fitter->setStorageLevel( _storageLevel );
-  fitter->setErrorLevel( _errorLevel );
-  fitter->setSumW2( _setSumW2 );
+  fitter->setMinAlgo((TString)_minAlgo);
+  fitter->useHESSE(_useHESSE);
+  fitter->useMINOS(_useMINOS);
+  fitter->setMINOSparams(&minosParams);
+  fitter->useSIMPLEX(_useSIMPLEX);
+  fitter->setNLLOffset(_nllOffset);
+  fitter->setTolerance(_minTolerance);
+  fitter->setStrategy(_minStrategy);
+  fitter->setOptConst(_optConst);
+  fitter->setPrintLevel(_printLevel);
+  fitter->setNCPU(_nCPU);
+  fitter->setOutputFile((TString)_outputFile);
+  fitter->setSnapshotName((TString)_ssname);
+  fitter->saveWorkspace(_saveWS);
+  fitter->saveErrors(_saveErrors);
+  fitter->setFixStarCache(_fixStarCache);
+  fitter->setExternalConstraint(&externalConstrSet);
+  fitter->setParamList(&fitPOIs);
+  fitter->setGKIntegrator(_GKIntegrator);
+  fitter->setSaveNP(_saveNP);
+  fitter->saveFitResult(_saveFitResult);
+  fitter->setStorageLevel(_storageLevel);
+  fitter->setErrorLevel(_errorLevel);
+  fitter->setSumW2(_setSumW2);
   fitter->setRangeName(_rangeName);
-  fitter->setChi2Fit(_chi2fit);
-  fitter->setChi2Constraints(_chi2constraints);
-  fitter->setPoissonError(_poissonerror);
+  fitter->setSaveHesse(_saveHesse);
+  fitter->setFitHesse(_fitHesse);
 
-  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
-  fitter->setSamplingRelTol( _samplingRelTol );
+  if(!_EvalBackend.empty())  {
+    fitter->setEvalBackend(_EvalBackend);
+  }
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
+  fitter->setSamplingRelTol(_samplingRelTol);
   #endif
-  // Sanity checks on model 
-  if (_checkWS) {
+  // Sanity checks on model
+  if (_checkWS)
+  {
     spdlog::info("Performing sanity checks on model...");
     bool validModel = fitter->checkModel( *mc, true );
     spdlog::info("Sanity checks on the model: {}", (validModel ? "OK" : "FAIL"));
@@ -298,7 +320,9 @@ int main( int argc, char** argv )
   spdlog::info("  Fit Summary of POIs ({})", STATMSG.c_str());
   spdlog::info("------------------------------------------------");
 
-  for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar* POI = dynamic_cast<RooRealVar*>(it.Next());) {
+  for (auto it : fitPOIs)
+  {
+    RooRealVar *POI = dynamic_cast<RooRealVar *>(it);
     POI->Print();
   }
 

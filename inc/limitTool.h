@@ -105,7 +105,6 @@ NOTE: The script runs significantly faster when compiled
 #include "TGraph.h"
 
 #include "RooWorkspace.h"
-#include "RooNLLVar.h"
 #include "RooStats/ModelConfig.h"
 #include "RooDataSet.h"
 #include "RooRealVar.h"
@@ -116,6 +115,7 @@ NOTE: The script runs significantly faster when compiled
 #include "RooSimultaneous.h"
 #include "RooProduct.h"
 
+#include <RooNLLVar.h>
 #include <map>
 #include <iostream>
 #include <sstream>
@@ -128,41 +128,42 @@ NOTE: The script runs significantly faster when compiled
 using namespace RooFit;
 using namespace RooStats;
 
-class limitTool{
- private:
-  //band configuration
-  bool betterBands           ; // (recommendation = 1) improve bands by using a more appropriate asimov dataset for those points
-  bool betterNegativeBands   ; // (recommendation = 0) improve also the negative bands
-  bool profileNegativeAtZero ; // (recommendation = 0) profile asimov for negative bands at zero
+class limitTool
+{
+private:
+  // band configuration
+  bool betterBands;           // (recommendation = 1) improve bands by using a more appropriate asimov dataset for those points
+  bool betterNegativeBands;   // (recommendation = 0) improve also the negative bands
+  bool profileNegativeAtZero; // (recommendation = 0) profile asimov for negative bands at zero
 
-  //other configuration
-  string defaultMinimizer    ; // or "Minuit"
-  int defaultPrintLevel      ; // Minuit print level
-  int defaultStrategy        ; // Minimization strategy. 0-2. 0 = fastest, least robust. 2 = slowest, most robust
-  bool killBelowFatal        ; // In case you want to suppress RooFit warnings further, set to 1
-  bool doBlind               ; // in case your analysis is blinded
-  bool conditionalExpected   ; // Profiling mode for Asimov data: 0 = conditional MLEs, 1 = nominal MLEs
-  bool doTilde               ; // bound mu at zero if true and do the \tilde{q}_{mu} asymptotics
-  bool doExp                 ; // compute expected limit
-  bool doObs                 ; // compute observed limit
-  double precision           ; // % precision in mu that defines iterative cutoff
-  bool verbose               ; // 1 = very spammy
-  bool usePredictiveFit      ; // experimental, extrapolate best fit nuisance parameters based on previous fit results
-  bool extrapolateSigma      ; // experimantal, extrapolate sigma based on previous fits
-  int maxRetries             ; // number of minimize(fcn) retries before giving up
+  // other configuration
+  string defaultMinimizer;  // or "Minuit"
+  int defaultPrintLevel;    // Minuit print level
+  int defaultStrategy;      // Minimization strategy. 0-2. 0 = fastest, least robust. 2 = slowest, most robust
+  bool killBelowFatal;      // In case you want to suppress RooFit warnings further, set to 1
+  bool doBlind;             // in case your analysis is blinded
+  bool conditionalExpected; // Profiling mode for Asimov data: 0 = conditional MLEs, 1 = nominal MLEs
+  int doTilde;              // Whether bound mu at zero. If doTilde > 0 do the \tilde{q}_{mu} asymptotics. For doTilde = 1, will first run unconditional fit allowing mu go negative. For doTilde = 2, will force mu > 0 in the unconditional fit
+  bool doExp;               // compute expected limit
+  bool doObs;               // compute observed limit
+  double precision;         // % precision in mu that defines iterative cutoff
+  bool verbose;             // 1 = very spammy
+  bool usePredictiveFit;    // experimental, extrapolate best fit nuisance parameters based on previous fit results
+  bool extrapolateSigma;    // experimantal, extrapolate sigma based on previous fits
+  int maxRetries;           // number of minimize(fcn) retries before giving up
 
-  //don't touch!
-  std::map<RooNLLVar*, double> map_nll_muhat;
-  std::map<RooNLLVar*, double> map_muhat;
-  std::map<RooDataSet*, RooNLLVar*> map_data_nll;
-  std::map<RooNLLVar*, std::string> map_snapshots;
-  std::map<RooNLLVar*, std::map<double, double> > map_nll_mu_sigma;
-  RooWorkspace* w;
-  ModelConfig* mc;
-  RooDataSet* data;
-  RooRealVar* _firstPOI;
-  RooNLLVar* asimov_0_nll;
-  RooNLLVar* obs_nll;
+  // don't touch!
+  std::map<RooAbsReal *, double> map_nll_muhat;
+  std::map<RooAbsReal *, double> map_muhat;
+  std::map<RooDataSet *, RooAbsReal *> map_data_nll;
+  std::map<RooAbsReal *, std::string> map_snapshots;
+  std::map<RooAbsReal *, std::map<double, double>> map_nll_mu_sigma;
+  RooWorkspace *w;
+  ModelConfig *mc;
+  RooDataSet *data;
+  RooRealVar *_firstPOI;
+  RooNLLVar *asimov_0_nll;
+  RooNLLVar *obs_nll;
   int nrMinimize;
   int direction;
   int global_status;
@@ -197,15 +198,19 @@ class limitTool{
   double calcPmu(double qmu_tilde, double sigma, double mu);
   double calcPb(double qmu_tilde, double sigma, double mu);
   double calcDerCLs(double qmu, double sigma, double mu);
-  int minimize(RooNLLVar* nll);
+  int minimize(RooNLLVar *nll);
+  void setDoExp(bool flag) { doExp = flag; }
+  void setDoObs(bool flag) { doObs = flag; }
 
-  void unfoldConstraints(RooArgSet& initial, RooArgSet& final, RooArgSet& obs, RooArgSet& nuis, int& counter);
-  RooDataSet* makeAsimovData(bool doConditional, RooNLLVar* conditioning_nll, double mu_val, string* mu_str = NULL, string* mu_prof_str = NULL, double mu_val_profile = -999, bool doFit = true);
-  void setBetterBands(bool flag){betterBands=flag;}
-  void setDoExp(bool flag){doExp=flag;}
-  void setDoBlind(bool flag){doBlind=flag;
-    conditionalExpected = 1 && !doBlind; // Profiling mode for Asimov data: 0 = conditional MLEs, 1 = nominal MLEs
-    doObs = 1 && !doBlind;               // compute observed limit
+  void unfoldConstraints(RooArgSet &initial, RooArgSet &final, RooArgSet &obs, RooArgSet &nuis, int &counter);
+  RooDataSet *makeAsimovData(bool doConditional, RooNLLVar *conditioning_nll, double mu_val, string *mu_str = NULL, string *mu_prof_str = NULL, double mu_val_profile = -999, bool doFit = true);
+  void setBetterBands(bool flag) { betterBands = flag; }
+  void setTestStatisticMode(int mode) { doTilde = mode; }
+  void setBlind(bool flag)
+  {
+    doBlind = flag;
+    conditionalExpected = 1 && !doBlind;
+    doObs = 1 && !doBlind;
   }
 };
 
