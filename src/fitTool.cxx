@@ -390,25 +390,43 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
 
   if (_chi2fit == 0){
   #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 30, 0)
-  RooAbsReal *nll = nullptr;
   const RooArgSet *condObs = mc->GetConditionalObservables();
   if (condObs)
   {
-    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
-                         Constrain(*mc->GetNuisanceParameters()),
-                         GlobalObservables(*mc->GetGlobalObservables()),
-                         ConditionalObservables(*condObs),
-                         ExternalConstraints(*_externalConstraint), EvalBackend(_EvalBackend.Data()));
+    if(_rangeName != ""){
+      nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
+                          Constrain(*mc->GetNuisanceParameters()),
+                          GlobalObservables(*mc->GetGlobalObservables()),
+                          ConditionalObservables(*condObs),
+                          ExternalConstraints(*_externalConstraint), EvalBackend(_EvalBackend.Data()),
+                          Range(_rangeName), SplitRange());
+    }
+    else{
+      nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
+                          Constrain(*mc->GetNuisanceParameters()),
+                          GlobalObservables(*mc->GetGlobalObservables()),
+                          ConditionalObservables(*condObs),
+                          ExternalConstraints(*_externalConstraint), EvalBackend(_EvalBackend.Data()));
+    }
   }
   else
   {
-    nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
+    // In this block
+    if(_rangeName != ""){
+      nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
+                         Constrain(*mc->GetNuisanceParameters()),
+                         GlobalObservables(*mc->GetGlobalObservables()),
+                         ExternalConstraints(*_externalConstraint), EvalBackend(_EvalBackend.Data()),
+                         Range(_rangeName)); // Include SplitRange() if using multiple simultaneous observables
+    }
+    else{
+      nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
                          ExternalConstraints(*_externalConstraint), EvalBackend(_EvalBackend.Data()));
+    }
   }
   #elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
-  RooAbsReal *nll = nullptr;
   const RooArgSet *condObs = mc->GetConditionalObservables();
   if (condObs)
   {
@@ -426,7 +444,7 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
       ExternalConstraints(*_externalConstraint));
   }
 
-#else
+  #else
     if(_rangeName != ""){
       spdlog::info("Building optimized NLL with splitrange...");
       nll = pdf->createNLL(*data, NumCPU(_nCPU),
@@ -444,26 +462,29 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
 			   ExternalConstraints(*_externalConstraint));
     }
 
-#endif
+  #endif
   } // if chi2fit == 0
   else {
     RooDataHist* dh = new RooDataHist("dh", "dh", *(RooArgSet*)mc->GetObservables(), *data);
     RooAbsReal* chi2 = nullptr;
     if(_rangeName != ""){
       if (_poissonerror) {
-	spdlog::info("Building chi2 with splitrange and Poisson error...");
-	chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson), RooFit::Range(_rangeName), RooFit::SplitRange(false));
-      } else {
-	spdlog::info("Building chi2 with splitrange and SumW2 error...");
-	chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::SumW2), RooFit::Range(_rangeName), RooFit::SplitRange(false));
+        spdlog::info("Building chi2 with splitrange and Poisson error...");
+        chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson), RooFit::Range(_rangeName), RooFit::SplitRange(false));
+      } 
+      else {
+        spdlog::info("Building chi2 with splitrange and SumW2 error...");
+        chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::SumW2), RooFit::Range(_rangeName), RooFit::SplitRange(false));
       }
-    } else {
+    } 
+    else {
       if (_poissonerror) {
-	spdlog::info("Building chi2 without splitrange and Poisson error...");
-	chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson));
-      } else {
-	spdlog::info("Building chi2 without splitrange and SumW2 error...");
-	chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::SumW2));
+        spdlog::info("Building chi2 without splitrange and Poisson error...");
+        chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson));
+      } 
+      else {
+      spdlog::info("Building chi2 without splitrange and SumW2 error...");
+      chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::SumW2));
       }
     }
     RooFormulaVar* half_chi2 = new RooFormulaVar("half_chi2", "0.5*@0", RooArgList(*chi2));
