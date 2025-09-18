@@ -1,10 +1,12 @@
 #include "limitTool.h"
 
+// #include "RooFitExtensions/IteratorCompat.h"
+
 #include "spdlog/spdlog.h"
 //////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////
 
-limitTool::limitTool(RooWorkspace *w_, ModelConfig *mc_, RooDataSet *data_, fitTool *fitter, RooRealVar *firstPOI, double initial_guess)
+limitTool::limitTool(RooWorkspace *w_, ModelConfig *mc_, RooDataSet *data_, fitTool *fitter, RooRealVar *firstPOI, double initial_guess, int muScanPoints, int nBands)
 {
   betterBands = 1;           // (recommendation = 1) improve bands by using a more appropriate asimov dataset for those points
   betterNegativeBands = 0;   // (recommendation = 0) improve also the negative bands
@@ -17,7 +19,7 @@ limitTool::limitTool(RooWorkspace *w_, ModelConfig *mc_, RooDataSet *data_, fitT
   killBelowFatal = 1;                  // In case you want to suppress RooFit warnings further, set to 1
   doBlind = 0;                         // in case your analysis is blinded
   conditionalExpected = 1 && !doBlind; // Profiling mode for Asimov data: 0 = conditional MLEs, 1 = nominal MLEs
-  doTilde = 1;                         // bound mu at zero if true and do the \tilde{q}_{mu} asymptotics. If doTilde = 2, directly bound mu to be positive in unconditional fit
+  doTilde = 1;                         // bound mu at zero if true and do the \tilde{q}_{mu} asymptotics
   doExp = 1;                           // compute expected limit
   doObs = 1 && !doBlind;               // compute observed limit
   precision = 0.005;                   // % precision in mu that defines iterative cutoff
@@ -39,6 +41,8 @@ limitTool::limitTool(RooWorkspace *w_, ModelConfig *mc_, RooDataSet *data_, fitT
   _fitter = fitter;
   _firstPOI = firstPOI;
   _initial_guess = initial_guess;
+  _muScanPoints = muScanPoints;
+  _nBands = nBands;
 }
 
 void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataName, double CL)
@@ -54,7 +58,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   }
 
   // RooAbsPdf* pdf = mc->GetPdf();
-  obs_nll = createNLL(data); //(RooNLLVar*)pdf->createNLL(*data);
+  obs_nll = createNLL(data);
   map_snapshots[obs_nll] = "nominalGlobs";
   map_data_nll[data] = obs_nll;
   w->saveSnapshot("nominalGlobs", *mc->GetGlobalObservables());
@@ -67,7 +71,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
 
   int asimov0_status = global_status;
 
-  asimov_0_nll = createNLL(asimovData_0); //(RooNLLVar*)pdf->createNLL(*asimovData_0);
+  asimov_0_nll = createNLL(asimovData_0);
   map_snapshots[asimov_0_nll] = "conditionalGlobs_0";
   map_data_nll[asimovData_0] = asimov_0_nll;
   setMu(0);
@@ -83,32 +87,24 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   int med_status = global_status;
 
   double sigma = med_limit / sqrt(3.84); // pretty close
-  double mu_up_p2_approx = sigma * (ROOT::Math::gaussian_quantile(1 - target_CLs * ROOT::Math::gaussian_cdf(2), 1) + 2);
-  double mu_up_p1_approx = sigma * (ROOT::Math::gaussian_quantile(1 - target_CLs * ROOT::Math::gaussian_cdf(1), 1) + 1);
-  double mu_up_n1_approx = sigma * (ROOT::Math::gaussian_quantile(1 - target_CLs * ROOT::Math::gaussian_cdf(-1), 1) - 1);
-  double mu_up_n2_approx = sigma * (ROOT::Math::gaussian_quantile(1 - target_CLs * ROOT::Math::gaussian_cdf(-2), 1) - 2);
+  map<int, double> mu_up_approx;
+  map<int, double> mu_up;
+  for (int N = _nBands; N >= -_nBands; N--)
+  {
+    if (N==0) 
+      continue;
+    mu_up_approx[N] = sigma * (ROOT::Math::gaussian_quantile(1 - target_CLs * ROOT::Math::gaussian_cdf(N), 1) + N);
+    mu_up[N] = mu_up_approx[N];
+  }  
 
-  double mu_up_p2 = mu_up_p2_approx;
-  double mu_up_p1 = mu_up_p1_approx;
-  double mu_up_n1 = mu_up_n1_approx;
-  double mu_up_n2 = mu_up_n2_approx;
-
-  if (doTilde == 2)
-    _firstPOI->setRange(0, 5 * sigma);
-  else
-    _firstPOI->setRange(-5 * sigma, 5 * sigma);
-
+  _firstPOI->setRange(-10 * sigma, 10 * sigma);
   map<int, int> N_status;
   if (betterBands && doExp) // no better time than now to do this
   {
     // find quantiles, starting with +2, since we should be at +1.96 right now
 
     double init_targetCLs = target_CLs;
-    if (doTilde == 2)
-      _firstPOI->setRange(0, 5 * sigma);
-    else
-      _firstPOI->setRange(-5 * sigma, 5 * sigma);
-    for (int N = 2; N >= -2; N--)
+    for (int N = _nBands; N >= -_nBands; N--)
     {
       if (N < 0 && !betterNegativeBands)
         continue;
@@ -131,7 +127,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
         pr_val = 0;
       RooDataSet *asimovData_N = makeAsimovData(1, asimov_0_nll, NtimesSigma, &muStr, &muStrPr, pr_val, 0);
 
-      RooNLLVar *asimov_N_nll = createNLL(asimovData_N); //(RooNLLVar*)pdf->createNLL(*asimovData_N);
+      RooNLLVar *asimov_N_nll = createNLL(asimovData_N);
       map_data_nll[asimovData_N] = asimov_N_nll;
       map_snapshots[asimov_N_nll] = "conditionalGlobs" + muStrPr;
       w->loadSnapshot(map_snapshots[asimov_N_nll].c_str());
@@ -141,7 +137,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
       double nll_val = asimov_N_nll->getVal();
       saveSnapshot(asimov_N_nll, NtimesSigma);
       map_muhat[asimov_N_nll] = NtimesSigma;
-      if (N < 0 && doTilde > 0)
+      if (N < 0 && doTilde)
       {
         setMu(0);
         _firstPOI->setConstant(1);
@@ -155,14 +151,7 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
       double limit = getLimit(asimov_N_nll, initial_guess);
       N_status[N] += global_status;
 
-      if (N == 2)
-        mu_up_p2 = limit;
-      else if (N == 1)
-        mu_up_p1 = limit;
-      else if (N == -1)
-        mu_up_n1 = limit;
-      else if (N == -2)
-        mu_up_n2 = limit;
+      mu_up[N] = limit;
       // return;
     }
     direction = 1;
@@ -176,9 +165,9 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   bool hasFailures = false;
   if (obs_status != 0 || med_status != 0 || asimov0_status != 0)
     hasFailures = true;
-  for (map<int, int>::iterator itr = N_status.begin(); itr != N_status.end(); itr++)
+  for (auto itr : N_status)
   {
-    if (itr->second != 0)
+    if (itr.second != 0)
       hasFailures = true;
   }
   if (hasFailures)
@@ -186,88 +175,90 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
     spdlog::error("--------------------------------");
     spdlog::error("Unresolved fit failures detected");
     spdlog::error("Asimov0:  {}", asimov0_status);
-    for (map<int, int>::iterator itr = N_status.begin(); itr != N_status.end(); itr++)
+    for (auto itr : N_status)
     {
-      spdlog::error("+{}sigma:  {}", itr->first, itr->second);
+      spdlog::error("+{}sigma:  {}", itr.first, itr.second);
     }
     spdlog::error("Median:   {}", med_status);
     spdlog::error("Observed: {}", obs_status);
     spdlog::error("--------------------------------");
   }
 
-  if (doExp && betterBands)
-  {
+  if (betterBands)
     spdlog::info("Guess for bands");
-    spdlog::info("+2sigma: {}", mu_up_p2_approx);
-    spdlog::info("+1sigma: {}", mu_up_p1_approx);
-    spdlog::info("-1sigma: {}", mu_up_n1_approx);
-    spdlog::info("-2sigma: {}", mu_up_n2_approx);
-  }
-
-  spdlog::info("--------------------------------");
-  spdlog::info("         Final result           ");
-  spdlog::info("--------------------------------");
-
-  if (doExp)
+  else
   {
-    if (betterBands)
+    spdlog::info("--------------------------------");
+    spdlog::info("         Final result           ");
+    spdlog::info("--------------------------------");   
+  }
+  for (auto const& p : mu_up_approx)
+  {
+    int N = p.first;
+    double limit = p.second;
+    spdlog::info("{+}sigma: {}", N, limit);
+  }
+  if (betterBands)
+  {
+    spdlog::info("--------------------------------");
+    spdlog::info("         Final result           ");
+    spdlog::info("--------------------------------");
+    spdlog::info("Correct bands");
+    for (auto const& p : mu_up)
     {
-      spdlog::info("Correct bands");
-      spdlog::info("+2sigma: {}", mu_up_p2);
-      spdlog::info("+1sigma: {}", mu_up_p1);
-      spdlog::info("-1sigma: {}", mu_up_n1);
-      spdlog::info("-2sigma: {}", mu_up_n2);      
-    }
-    else
-    {
-      spdlog::info("+2sigma: {}", mu_up_p2_approx);
-      spdlog::info("+1sigma: {}", mu_up_p1_approx);
-      spdlog::info("-1sigma: {}", mu_up_n1_approx);
-      spdlog::info("-2sigma: {}", mu_up_n2_approx);      
+      int N = p.first;
+      double limit = p.second;
+      spdlog::info("{}sigma: {}", N, limit);
     }
   }
 
-  if (doExp)
-    spdlog::info("Median:   {}", med_limit);
-  if (doObs)
-    spdlog::info("Observed: {}", obs_limit);
+  spdlog::info("Median:   {}", med_limit);
+  spdlog::info("Observed: {}", obs_limit);
   spdlog::info("--------------------------------");
 
   TFile fout(outputFileName.c_str(), "recreate");
 
-  TH1D *h_lim = new TH1D("limit", "limit", 7, 0, 7);
+  TH1D *h_lim = new TH1D("limit", "limit", mu_up.size()+3, 0, mu_up.size()+3);
   h_lim->SetBinContent(1, obs_limit);
   h_lim->SetBinContent(2, med_limit);
-  h_lim->SetBinContent(3, mu_up_p2);
-  h_lim->SetBinContent(4, mu_up_p1);
-  h_lim->SetBinContent(5, mu_up_n1);
-  h_lim->SetBinContent(6, mu_up_n2);
-  h_lim->SetBinContent(7, global_status);
+  int ibin = 3;
+  for (auto it = mu_up.rbegin(); it != mu_up.rend(); ++it) {
+    h_lim->SetBinContent(ibin, it->second);
+    h_lim->GetXaxis()->SetBinLabel(ibin, TString::Format("%+dsigma",  it->first));
+    ibin++;
+  }
+  h_lim->SetBinContent(ibin, global_status);
 
   h_lim->GetXaxis()->SetBinLabel(1, "Observed");
   h_lim->GetXaxis()->SetBinLabel(2, "Expected");
-  h_lim->GetXaxis()->SetBinLabel(3, "+2sigma");
-  h_lim->GetXaxis()->SetBinLabel(4, "+1sigma");
-  h_lim->GetXaxis()->SetBinLabel(5, "-1sigma");
-  h_lim->GetXaxis()->SetBinLabel(6, "-2sigma");
-  h_lim->GetXaxis()->SetBinLabel(7, "Global status"); // do something with this later
+  h_lim->GetXaxis()->SetBinLabel(ibin, "Global status"); // do something with this later
 
-  TH1D *h_lim_old = new TH1D("limit_old", "limit_old", 7, 0, 7); // include also old approximation of bands
+  TH1D *h_lim_old = new TH1D("limit_old", "limit_old", mu_up_approx.size()+3, 0, mu_up_approx.size()+3); // include also old approximation of bands
   h_lim_old->SetBinContent(1, obs_limit);
   h_lim_old->SetBinContent(2, med_limit);
-  h_lim_old->SetBinContent(3, mu_up_p2_approx);
-  h_lim_old->SetBinContent(4, mu_up_p1_approx);
-  h_lim_old->SetBinContent(5, mu_up_n1_approx);
-  h_lim_old->SetBinContent(6, mu_up_n2_approx);
-  h_lim_old->SetBinContent(7, global_status);
+  ibin = 3;
+  for (auto it = mu_up_approx.rbegin(); it != mu_up_approx.rend(); ++it) {
+    h_lim_old->SetBinContent(ibin, it->second);
+    h_lim_old->GetXaxis()->SetBinLabel(ibin, TString::Format("%+dsigma", it->first));
+    ibin++;
+  }
+  h_lim_old->SetBinContent(ibin, global_status);
 
   h_lim_old->GetXaxis()->SetBinLabel(1, "Observed");
   h_lim_old->GetXaxis()->SetBinLabel(2, "Expected");
-  h_lim_old->GetXaxis()->SetBinLabel(3, "+2sigma");
-  h_lim_old->GetXaxis()->SetBinLabel(4, "+1sigma");
-  h_lim_old->GetXaxis()->SetBinLabel(5, "-1sigma");
-  h_lim_old->GetXaxis()->SetBinLabel(6, "-2sigma");
-  h_lim_old->GetXaxis()->SetBinLabel(7, "Global status");
+  h_lim_old->GetXaxis()->SetBinLabel(ibin, "Global status");
+
+  TGraph* g_obs_nll = new TGraph();
+  for (auto const& entry : vec_obs_nll){
+    g_obs_nll->SetPoint(g_obs_nll->GetN(), std::get<0>(entry), std::get<1>(entry));
+  }
+  g_obs_nll->Write("obs_nll");
+
+  TGraph* g_obs_nll_const = new TGraph();
+  for (auto const& entry : vec_obs_nll_const){
+    g_obs_nll_const->SetPoint(g_obs_nll_const->GetN(), std::get<0>(entry), std::get<1>(entry));
+  }
+  g_obs_nll_const->Write("obs_nll_const");
 
   fout.Write();
   fout.Close();
@@ -275,14 +266,18 @@ void limitTool::runAsymptoticsCLs(string outputFileName, const char *asimovDataN
   TString outputTxtFileName = outputFileName;
   outputTxtFileName.ReplaceAll(".root", ".txt");
   ofstream ftxt(outputTxtFileName);
-  ftxt << obs_limit << " " << med_limit << " " << mu_up_p2 << " " << mu_up_p1 << " " << mu_up_n1 << " " << mu_up_n2 << endl;
+  ftxt << obs_limit << " " << med_limit;
+  for (auto it = mu_up_approx.rbegin(); it != mu_up_approx.rend(); ++it) {
+    ftxt << " " << it->second;
+  }
+  ftxt << endl;
   ftxt.close();
 
   spdlog::info("Finished with {} calls to minimize (nll)", nrMinimize);
   timer.Print();
 }
 
-double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
+double limitTool::getLimit(RooNLLVar *nll, double initial_guess, int iteration)
 {
   spdlog::info("------------------------");
   spdlog::info("Getting limit for nll: {}", nll->GetName());
@@ -301,15 +296,50 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
   {
     double nll_val = getNLL(nll);
     muhat = _firstPOI->getVal();
+
+    // BEGIN: Falk's muscan addition
+    if (_muScanPoints > 0 && ! _firstPOI->isConstant()){
+      //Optimal muhat possibly not yet found. Now minimize NLL for muScanPoints different starting values of mu to find the global minimum
+
+      double mu_min = _firstPOI->getBinning().lowBound();
+      double mu_max = _firstPOI->getBinning().highBound();
+      double mu_step = (mu_max - mu_min) / _muScanPoints;
+      double mu_fac = TMath::Power(mu_max / mu_min, 1./_muScanPoints);
+      
+      for (unsigned i=0; i<_muScanPoints; i++){
+      // for (double mu=mu_min; mu <= mu_max; mu += mu_step){
+	double mu = mu_min+i*mu_step;
+    	setMu(mu);
+    	double nll_mu = getNLL(nll);
+    	spdlog::info("Loop: initial mu: {0}   optimized mu: {1}  nll: {2:.14e}", mu, _firstPOI->getVal(), nll_mu);
+    	if (nll_mu < nll_val){
+    	  nll_val = nll_mu;
+    	  muhat = _firstPOI->getVal(); //not mu, because it still got optimized in getNLL()
+    	  spdlog::info("New optimum found");
+    	}
+    	bool isConst = _firstPOI->isConstant();
+    	_firstPOI->setConstant(1);
+    	setMu(mu);
+    	nll_mu = getNLL(nll);
+	_firstPOI->setConstant(isConst);
+      }
+
+      //optimum found, now set nll back to this optimum
+      setMu(muhat);
+      //rerun getNLL() to get NPs back to this optimum before snapshotting
+      nll_val = getNLL(nll);
+    }
+    // END: Falk's muscan addition
+
     saveSnapshot(nll, muhat);
     map_muhat[nll] = muhat;
-    if (muhat < 0 && doTilde > 0)
+    if (muhat < 0 && doTilde)
     {
       setMu(0);
       _firstPOI->setConstant(1);
       nll_val = getNLL(nll);
     }
-
+    spdlog::info("Final: mu: {0}   nll: {1:.14e}", muhat, nll_val);
     map_nll_muhat[nll] = nll_val;
   }
   else
@@ -321,6 +351,50 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
     setMu(initial_guess);
   double qmu, qmuA;
   double sigma_guess = getSigma(asimov_0_nll, _firstPOI->getVal(), 0, qmu);
+  if (sigma_guess!=sigma_guess){
+    // NaN case
+
+    double mu_better = _firstPOI->getVal();
+      bool isConst = _firstPOI->isConstant();
+      _firstPOI->setConstant(1);
+      setMu(mu_better);
+      double nll_val = getNLL(nll);
+
+      spdlog::warn("Mitigated NaN (1):");
+      spdlog::info("Found lower NLL at const mu={} with NLL={.14e}", mu_better, nll_val);
+
+      // reminimize around mu_better:
+      _firstPOI->setConstant(0);
+      setMu(mu_better);
+      double nll_reopt = getNLL(nll);
+      spdlog::info("Reminimized to mu={} with NLL={.14e}", _firstPOI->getVal(), nll_reopt);
+      if (nll_reopt < nll_val){
+	nll_val = nll_reopt;
+	muhat = _firstPOI->getVal();
+	spdlog::info("This is lower than for const mu={}. Use reminimized.", mu_better);
+      }
+
+      _firstPOI->setConstant(isConst);
+      
+      setMu(muhat);
+      saveSnapshot(nll, muhat);
+
+      map_muhat[nll] = muhat;
+      if (muhat < 0 && doTilde)
+      {
+	setMu(0);
+	_firstPOI->setConstant(1);
+	nll_val = getNLL(nll);
+	spdlog::info("Negative muhat. Now setting to 0 with NLL={.14e}", nll_val);
+      }
+      map_nll_muhat[nll] = nll_val;
+
+      if (iteration < 5)
+	return getLimit(nll, initial_guess, iteration +1);
+      else
+	return std::nan("");
+  }
+  
   double sigma_b = sigma_guess;
   double mu_guess = findCrossing(sigma_guess, sigma_b, muhat);
   double pmu = calcPmu(qmu, sigma_b, mu_guess);
@@ -350,15 +424,72 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
   {
     spdlog::info("----------------------");
     spdlog::info("Starting iteration {} of {}", nrItr, nll->GetName());
+    // BEGIN: Falk's muscan addition
     // do this to avoid comparing multiple minima in the conditional and unconditional fits
-    if (nrItr == 0)
-      loadSnapshot(nll, muhat);
-    else if (usePredictiveFit)
-      doPredictiveFit(nll, mu_pre2, mu_pre, mu_guess);
-    else
-      loadSnapshot(asimov_0_nll, mu_pre);
+    // if (nrItr == 0)
+    //   loadSnapshot(nll, muhat);
+    // else if (usePredictiveFit)
+    //   doPredictiveFit(nll, mu_pre2, mu_pre, mu_guess);
+    // else
+    //   loadSnapshot(asimov_0_nll, mu_pre);
+    // Falk: always initialize with best fit:
+    loadSnapshot(nll, muhat);
 
-    sigma_guess = getSigma(nll, mu_guess, muhat, qmu);
+    double sigma_guess_new = getSigma(nll, mu_guess, muhat, qmu);
+    if (sigma_guess_new == sigma_guess_new)
+      sigma_guess=sigma_guess_new;
+    else {
+      // sigma_guess_new == NaN (i.e. nll(mu_guess) <= nll(muhat) )
+      // better global minimum found at mu_guess --> update muhat and restart
+
+      bool isConst = _firstPOI->isConstant();
+      _firstPOI->setConstant(1);
+      setMu(mu_guess);
+      double nll_val = getNLL(nll);
+
+      spdlog::warn("Mitigated NaN (2):");
+      spdlog::info("Found lower NLL at const mu={} with NLL={.14e}", mu_guess, nll_val);
+
+      // reminimize around mu_guess:
+      _firstPOI->setConstant(0);
+      setMu(mu_guess);
+      double nll_reopt = getNLL(nll);
+      spdlog::info("Reminimized to mu={} with NLL={.14e}", _firstPOI->getVal(), nll_reopt);
+      if (nll_reopt < nll_val){
+	nll_val = nll_reopt;
+	muhat = _firstPOI->getVal();
+	spdlog::info("This is lower than for const mu={}. Use reminimized.", mu_guess);
+      }
+
+      _firstPOI->setConstant(isConst);
+      
+      setMu(muhat);
+      saveSnapshot(nll, muhat);
+
+      map_muhat[nll] = muhat;
+      if (muhat < 0 && doTilde)
+      {
+	setMu(0);
+	_firstPOI->setConstant(1);
+	nll_val = getNLL(nll);
+	spdlog::info("Negative muhat. Now setting to 0 with NLL={.14e}", nll_val);
+      }
+      map_nll_muhat[nll] = nll_val;
+
+      mu_guess = findCrossing(sigma_guess, sigma_b, muhat);
+      
+      sigma_guess = sigma_b;
+
+      spdlog::info("Restarting iteration with:");
+      spdlog::info("muhat:       {}", muhat);
+      spdlog::info("mu_guess:    {}", mu_guess);
+      spdlog::info("sigma_guess: {}", sigma_guess);
+      spdlog::info("sigma_b:     {}", sigma_b);
+
+      continue;
+    }
+    // END: Falk's muscan addition
+
     saveSnapshot(nll, mu_guess);
 
     if (nll != asimov_0_nll)
@@ -385,9 +516,9 @@ double limitTool::getLimit(RooNLLVar *nll, double initial_guess)
     }
 
     double corr = damping_factor * (mu_guess - findCrossing(sigma_guess, sigma_b, muhat));
-    for (map<double, double>::iterator itr = guess_to_corr.begin(); itr != guess_to_corr.end(); itr++)
+    for (auto itr : guess_to_corr)
     {
-      if (fabs(itr->first - (mu_guess - corr)) < direction * mu_guess * 0.02 && fabs(corr) > direction * mu_guess * precision)
+      if (fabs(itr.first - (mu_guess - corr)) < direction * mu_guess * 0.02 && fabs(corr) > direction * mu_guess * precision)
       {
         damping_factor *= 0.8;
         spdlog::info("Changing damping factor to {}, nrDamping = {}", damping_factor, nrDamping);
@@ -447,7 +578,7 @@ double limitTool::getSigma(RooNLLVar *nll, double mu, double muhat, double &qmu)
     spdlog::info("qmu = {}", qmu);
   if (mu * direction < muhat)
     return fabs(mu - muhat) / sqrt(qmu);
-  else if (muhat < 0 && doTilde > 0)
+  else if (muhat < 0 && doTilde)
     return sqrt(mu * mu - 2 * mu * muhat * direction) / sqrt(qmu);
   else
     return (mu - muhat) * direction / sqrt(qmu);
@@ -461,6 +592,8 @@ double limitTool::getQmu(RooNLLVar *nll, double mu)
   setMu(mu);
   double nll_val = getNLL(nll);
   _firstPOI->setConstant(isConst);
+
+  spdlog::info("muhat: {0}, mu: {1}, nll_muhat: {2:.14e}, nll: {3:.14e}", map_muhat[nll], mu, nll_muhat, nll_val);
 
   return 2 * (nll_val - nll_muhat);
 }
@@ -493,27 +626,26 @@ void limitTool::doPredictiveFit(RooNLLVar *nll, double mu1, double mu2, double m
   double *theta_mu1 = new double[nrNuis];
   double *theta_mu2 = new double[nrNuis];
 
-  TIterator *itr = nuis->createIterator();
-  RooRealVar *var;
   int counter = 0;
   loadSnapshot(nll, mu1);
-  while ((var = (RooRealVar *)itr->Next()))
+  for (auto it : *nuis)
   {
+    RooRealVar *var = dynamic_cast<RooRealVar *>(it);
     theta_mu1[counter++] = var->getVal();
   }
 
-  itr->Reset();
   counter = 0;
   loadSnapshot(nll, mu2);
-  while ((var = (RooRealVar *)itr->Next()))
+  for (auto it : *nuis)
   {
+    RooRealVar *var = dynamic_cast<RooRealVar *>(it);
     theta_mu2[counter++] = var->getVal();
   }
 
-  itr->Reset();
   counter = 0;
-  while ((var = (RooRealVar *)itr->Next()))
+  for (auto it : *nuis)
   {
+    RooRealVar *var = dynamic_cast<RooRealVar *>(it);
     double m = (theta_mu2[counter] - theta_mu1[counter]) / (mu2 - mu1);
     double b = theta_mu2[counter] - m * mu2;
     double theta_extrap = m * mu + b;
@@ -522,17 +654,13 @@ void limitTool::doPredictiveFit(RooNLLVar *nll, double mu1, double mu2, double m
     counter++;
   }
 
-  delete itr;
   delete[] theta_mu1;
   delete[] theta_mu2;
 }
 
 RooNLLVar *limitTool::createNLL(RooDataSet *_data)
 {
-  // RooArgSet nuis = *mc->GetNuisanceParameters();
-  // RooNLLVar* nll = (RooNLLVar*)mc->GetPdf()->createNLL(*_data, Constrain(nuis));
-  // return nll;
-  return (RooNLLVar *)_fitter->createNLL(mc, _data);
+  return (RooNLLVar*)_fitter->createNLL(mc, _data);
 }
 
 double limitTool::getNLL(RooNLLVar *nll)
@@ -542,6 +670,12 @@ double limitTool::getNLL(RooNLLVar *nll)
     w->loadSnapshot(snapshotName.c_str());
   minimize(nll);
   double val = nll->getVal();
+  // BEGIN: Falk's muscan addition
+  if (nll == obs_nll){
+    if (_firstPOI->isConstant()) vec_obs_nll_const.push_back(std::make_tuple(_firstPOI->getVal(), val));
+    else vec_obs_nll.push_back(std::make_tuple(_firstPOI->getVal(), val));
+  // END: Falk's muscan addition
+  }
   w->loadSnapshot("nominalGlobs");
   return val;
 }
@@ -569,15 +703,15 @@ double limitTool::findCrossing(double sigma_obs, double sigma, double muhat)
     double qmu95 = getQmu95(sigma, mu_guess);
     double qmu;
     qmu = 1. / sigma_obs_extrap / sigma_obs_extrap * (mu_guess - muhat) * (mu_guess - muhat);
-    if (muhat < 0 && doTilde > 0)
+    if (muhat < 0 && doTilde)
       qmu = 1. / sigma_obs_extrap / sigma_obs_extrap * (mu_guess * mu_guess - 2 * mu_guess * muhat);
 
     double dqmu_dmu = 2 * (mu_guess - muhat) / sigma_obs_extrap / sigma_obs_extrap - 2 * qmu * eps;
 
     double corr = damping_factor * (qmu - qmu95) / dqmu_dmu;
-    for (map<double, double>::iterator itr = guess_to_corr.begin(); itr != guess_to_corr.end(); itr++)
+    for (auto itr : guess_to_corr)
     {
-      if (fabs(itr->first - mu_guess) < direction * mu_guess * precision)
+      if (fabs(itr.first - mu_guess) < direction * mu_guess * precision)
       {
         damping_factor *= 0.8;
         if (verbose)
@@ -666,9 +800,9 @@ double limitTool::getQmu95(double sigma, double mu)
       }
 
       double corr = damping_factor * (calcCLs(qmu95_guess, sigma, mu) - target_CLs) / calcDerCLs(qmu95_guess, sigma, mu);
-      for (map<double, double>::iterator itr = guess_to_corr.begin(); itr != guess_to_corr.end(); itr++)
+      for (auto itr : guess_to_corr)
       {
-        if (fabs(itr->first - qmu95_guess) < 2 * qmu95_guess * precision)
+        if (fabs(itr.first - qmu95_guess) < 2 * qmu95_guess * precision)
         {
           damping_factor *= 0.8;
           if (verbose)
@@ -727,7 +861,7 @@ double limitTool::calcCLs(double qmu_tilde, double sigma, double mu)
 double limitTool::calcPmu(double qmu, double sigma, double mu)
 {
   double pmu;
-  if (qmu < mu * mu / (sigma * sigma) || !(doTilde > 0))
+  if (qmu < mu * mu / (sigma * sigma) || !doTilde)
   {
     pmu = 1 - ROOT::Math::gaussian_cdf(sqrt(qmu));
   }
@@ -742,7 +876,7 @@ double limitTool::calcPmu(double qmu, double sigma, double mu)
 
 double limitTool::calcPb(double qmu, double sigma, double mu)
 {
-  if (qmu < mu * mu / (sigma * sigma) || !(doTilde > 0))
+  if (qmu < mu * mu / (sigma * sigma) || !doTilde)
   {
     return 1 - ROOT::Math::gaussian_cdf(fabs(mu / sigma) - sqrt(qmu));
   }
@@ -786,8 +920,8 @@ double limitTool::calcDerCLs(double qmu, double sigma, double mu)
 int limitTool::minimize(RooNLLVar *nll)
 {
   nrMinimize++;
-  RooAbsReal *fcn = (RooAbsReal *)nll;
-  _fitter->minimize(fcn, mc);
+  RooNLLVar *fcn = (RooNLLVar *)nll;
+   _fitter->minimize(fcn, mc);
   return _fitter->status();
 }
 
@@ -802,10 +936,10 @@ void limitTool::unfoldConstraints(RooArgSet &initial, RooArgSet &final, RooArgSe
     final.Print("v");
     exit(1);
   }
-  TIterator *itr = initial.createIterator();
-  RooAbsPdf *pdf;
-  while ((pdf = (RooAbsPdf *)itr->Next()))
+
+  for (auto it : initial)
   {
+    RooAbsPdf *pdf = dynamic_cast<RooAbsPdf *>(it);
     RooArgSet nuis_tmp = nuis;
     RooArgSet constraint_set(*pdf->getAllConstraints(obs, nuis_tmp, false));
     // if (constraint_set.getSize() > 1)
@@ -821,7 +955,6 @@ void limitTool::unfoldConstraints(RooArgSet &initial, RooArgSet &final, RooArgSe
       final.add(*pdf);
     }
   }
-  delete itr;
 }
 
 RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditioning_nll, double mu_val, string *mu_str, string *mu_prof_str, double mu_val_profile, bool doFit)
@@ -866,26 +999,23 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
   int counter_tmp = 0;
   unfoldConstraints(constraint_set_tmp, constraint_set, mc_obs, mc_nuis_tmp, counter_tmp);
 
-  TIterator *cIter = constraint_set.createIterator();
-  RooAbsArg *arg;
-  while ((arg = (RooAbsArg *)cIter->Next()))
+  for (auto cIt : constraint_set)
   {
+    RooAbsArg *arg = cIt;
     RooAbsPdf *pdf = (RooAbsPdf *)arg;
     if (!pdf)
       continue;
 
-    TIterator *nIter = mc_nuis.createIterator();
     RooRealVar *thisNui = NULL;
-    RooAbsArg *nui_arg;
-    while ((nui_arg = (RooAbsArg *)nIter->Next()))
+    for (auto nIt : mc_nuis)
     {
+      RooAbsArg *nui_arg = nIt;
       if (pdf->dependsOn(*nui_arg))
       {
         thisNui = (RooRealVar *)nui_arg;
         break;
       }
     }
-    delete nIter;
 
     // RooRealVar* thisNui = (RooRealVar*)pdf->getObservables();
 
@@ -896,14 +1026,12 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
     components->remove(*pdf);
     if (components->getSize())
     {
-      TIterator *itr1 = components->createIterator();
-      RooAbsArg *arg1;
-      while ((arg1 = (RooAbsArg *)itr1->Next()))
+      for (auto it1 : *components)
       {
-        TIterator *itr2 = components->createIterator();
-        RooAbsArg *arg2;
-        while ((arg2 = (RooAbsArg *)itr2->Next()))
+        RooAbsArg *arg1 = it1;
+        for (auto it2 : *components)
         {
+          RooAbsArg *arg2 = it2;
           if (arg1 == arg2)
             continue;
           if (arg2->dependsOn(*arg1))
@@ -911,9 +1039,7 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
             components->remove(*arg1);
           }
         }
-        delete itr2;
       }
-      delete itr1;
     }
     if (components->getSize() > 1)
     {
@@ -925,18 +1051,16 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
       thisNui = (RooRealVar *)components->first();
     }
 
-    TIterator *gIter = mc_globs.createIterator();
     RooRealVar *thisGlob = NULL;
-    RooAbsArg *glob_arg;
-    while ((glob_arg = (RooAbsArg *)gIter->Next()))
+    for (auto gIt : mc_globs)
     {
+      RooAbsArg *glob_arg = gIt;
       if (pdf->dependsOn(*glob_arg))
       {
         thisGlob = (RooRealVar *)glob_arg;
         break;
       }
     }
-    delete gIter;
 
     if (!thisNui || !thisGlob)
     {
@@ -951,7 +1075,6 @@ RooDataSet *limitTool::makeAsimovData(bool doConditional, RooNLLVar *conditionin
     nui_list.add(*thisNui);
     glob_list.add(*thisGlob);
   }
-  delete cIter;
 
   // save the snapshots of nominal parameters, but only if they're not already saved
   w->saveSnapshot("tmpGlobs", *mc->GetGlobalObservables());

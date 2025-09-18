@@ -3,6 +3,7 @@
 #include "RooStatsHead.h"
 
 #include <boost/program_options.hpp>
+// #include <RooFitExtensions/IteratorCompat.h>
 
 #include "fitTool.h"
 #include "auxUtils.h"
@@ -19,6 +20,7 @@ std::string _mcName = "ModelConfig";
 std::string _snapshot = "";
 
 std::string _poiStr = "";
+std::string _minosParsStr = "";
 std::string _fixNPStr = "";
 std::string _fixAttStr = "";
 
@@ -45,9 +47,14 @@ int _storageLevel = 0;
 bool _saveNP = false;
 bool _setSumW2 = false;
 float _samplingRelTol = -1.;
+bool _chi2fit = false;
+bool _chi2constraints = true;
+bool _poissonerror = true;
+
 bool _saveHesse = false;
 bool _fitHesse = false;
-std::string _EvalBackend = "legacy";
+
+std::string _EvalBackend = "";
 
 int main( int argc, char** argv )
 {
@@ -82,7 +89,9 @@ int main( int argc, char** argv )
     ( "hesse",         po::value<bool>(&_useHESSE)->default_value(_useHESSE),
                          "Estimate errors with HESSE after fit" )
     ( "minos",         po::value<int>(&_useMINOS)->default_value(_useMINOS),
-                         "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs)" )
+                         "Get asymmetric errors with MINOS fit. Choose from 0 (no minos fit), 1 (only POIs), 2 (only NPs) 3 (both POIs and NPs) 4 (your choice in minos_params)" )
+    ( "minos_params",  po::value<std::string>(&_minosParsStr),  
+                         "Specify params to be fitted with MINOS" )                     
     ( "savefitresult",         po::value<bool>(&_saveFitResult)->default_value(_saveFitResult),
                          "Save fit result" )
     ( "nllOffset",     po::value<bool>(&_nllOffset)->default_value(_nllOffset),         
@@ -92,7 +101,8 @@ int main( int argc, char** argv )
     ( "minStrat",      po::value<int>(&_minStrategy)->default_value(_minStrategy),
                          "Set minimizer strategy" )
     ( "optConst",      po::value<int>(&_optConst)->default_value(_optConst),
-                         "Set optimize constant" ) ( "printLevel", po::value<int>(&_printLevel)->default_value(_printLevel),
+                         "Set optimize constant" ) 
+    ( "printLevel",    po::value<int>(&_printLevel)->default_value(_printLevel),
                          "Set minimizer print level" )
     ( "minTolerance",  po::value<float>(&_minTolerance)->default_value(_minTolerance),
                          "Set minimizer tolerance" )
@@ -121,14 +131,15 @@ int main( int argc, char** argv )
                          "Set error level." )
     ( "range,r",    po::value<std::string>(&_rangeName)->default_value(_rangeName),
                          "Set fit range name" )
-    ( "saveHesse",    po::value<bool>(&_saveHesse)->default_value(_saveHesse),
-                         "Save Hesse pdf" )
-    ( "fitHesse",    po::value<bool>(&_fitHesse)->default_value(_fitHesse),
-                         "Fit Hesse pdf to optimize variable values" )
+    ( "chi2fit",  po::value<bool>(&_chi2fit)->default_value(_chi2fit),
+                         "Perform chi2 instead of NLL fit." )
+    ( "chi2constraints",  po::value<bool>(&_chi2constraints)->default_value(_chi2constraints),
+                         "Include constraint terms in chi2 fit." )
+    ( "poissonerror",  po::value<bool>(&_poissonerror)->default_value(_poissonerror),
+                         "Use Poisson errors on data histogram." )
     #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
     ( "EvalBackend",  po::value<std::string>(&_EvalBackend)->default_value(_EvalBackend),
-                         "Choose a likelihood evaluation backend: legacy (default), cpu, cuda, codegen, codegen_no_grad" )
-    #elif ROOT_VERSION_CODE >= ROOT_VERSION(6,24,3)
+                         "Choose a likelihood evaluation backend: legacy (default for ROOTv6.30), cpu (default for ROOTv6.32), cuda, codegen, codegen_no_grad" )
     ( "samplingRelTol",  po::value<float>(&_samplingRelTol)->default_value(_samplingRelTol),
                          "Set relative tolerance for sampling of unbinned PDFs in binned fits." )
     #endif
@@ -161,13 +172,26 @@ int main( int argc, char** argv )
     return 0;
   }
 
+  // handle MINOS different options
+  if (_useMINOS==4 && !vm.count("minos_params"))
+  {
+    spdlog::error("Please provide a list of params where to run MINOS with minos_params");
+    return 999;
+  }
+
+  if (vm.count("minos_params") && _useMINOS!=4)
+  {
+    spdlog::warn("Run MINOS on minos_params list, ignoring the provided minos {} option",  _useMINOS);
+    _useMINOS = 4;
+  }
+
   RooMsgService::instance().getStream(1).removeTopic(RooFit::NumIntegration);
   RooMsgService::instance().getStream(1).removeTopic(RooFit::Fitting);
   RooMsgService::instance().getStream(1).removeTopic(RooFit::Minimization);
   RooMsgService::instance().getStream(1).removeTopic(RooFit::InputArguments);
   RooMsgService::instance().getStream(1).removeTopic(RooFit::Eval);
   RooMsgService::instance().setGlobalKillBelow(RooFit::ERROR);
-
+  
   // Get workspace, model, and data from file
   TFile *tf = TFile::Open(_inputFile.c_str());
   if (not tf->IsOpen())
@@ -200,21 +224,26 @@ int main( int argc, char** argv )
   // save a snapshot of everything as is
   RooArgSet everything;
   utils::collectEverything(mc, &everything);
-  ws->saveSnapshot("original", everything);
+  ws->saveSnapshot( "original", everything);
 
   // Prepare model as expected
-  RooStats::SetAllConstant(*mc->GetGlobalObservables(), true);    // Fix all global observables
-  RooStats::SetAllConstant(*mc->GetNuisanceParameters(), false);  // Float all nuisance parameters
-  RooStats::SetAllConstant(*mc->GetParametersOfInterest(), true); // Fix all the POIs
-
+  utils::prepareModel(mc);
   utils::loadSnapshot(ws, _snapshot); // Load snapshot (which may overwrite the fix/float status of NP/GO/POI above, so be careful and make sure you understand the content of the snapshot)
 
+  
   // Fix nuisance narameters
   if (vm.count("fixNP"))
     utils::fixNP(mc, _fixNPStr);
 
-  if (vm.count("fixAtt"))
-    utils::fixAtt(mc, _fixAttStr);
+  if ( vm.count("fixAtt") ) {
+    cout << endl << "Fixing nuisance parameters with attribute : " << _fixAttStr << endl;
+    for (RooLinkedListIter it = mc->GetNuisanceParameters()->iterator(); RooRealVar* NP = dynamic_cast<RooRealVar*>(it.Next());) {
+      if(NP->getAttribute(_fixAttStr.c_str())){
+	cout << "   Fixing nuisance parameter " << NP->GetName() << " to value " << NP->getVal() <<endl;
+        NP->setConstant( kTRUE );
+      }
+    }
+  }
 
   // Set external PDF (should be save in the same workspace)
   RooArgSet externalConstrSet;
@@ -225,6 +254,10 @@ int main( int argc, char** argv )
   // Prepare parameters of interest
   utils::setupPOI(mc, _poiStr, &fitPOIs);
 
+  RooArgSet minosParams;
+  // Prepare parameters for minos fit
+  utils::setupMINOSparams(mc, _minosParsStr, &minosParams);
+
   spdlog::info("Summary of POI setup in the likelihood model");
   fitPOIs.Print("v");
 
@@ -233,6 +266,7 @@ int main( int argc, char** argv )
   fitter->setMinAlgo((TString)_minAlgo);
   fitter->useHESSE(_useHESSE);
   fitter->useMINOS(_useMINOS);
+  fitter->setMINOSparams(&minosParams);
   fitter->useSIMPLEX(_useSIMPLEX);
   fitter->setNLLOffset(_nllOffset);
   fitter->setTolerance(_minTolerance);
@@ -257,36 +291,38 @@ int main( int argc, char** argv )
   fitter->setSaveHesse(_saveHesse);
   fitter->setFitHesse(_fitHesse);
 
-  #if ROOT_VERSION_CODE >= ROOT_VERSION(6,30,0)
-  fitter->setEvalBackend( _EvalBackend );
-  #elif ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
+  if(!_EvalBackend.empty())  {
+    fitter->setEvalBackend(_EvalBackend);
+  }
+  #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 24, 3)
   fitter->setSamplingRelTol(_samplingRelTol);
-#endif
+  #endif
   // Sanity checks on model
   if (_checkWS)
   {
     spdlog::info("Performing sanity checks on model...");
-    bool validModel = fitter->checkModel(*mc, true);
+    bool validModel = fitter->checkModel( *mc, true );
     spdlog::info("Sanity checks on the model: {}", (validModel ? "OK" : "FAIL"));
   }
 
-  // Fitting
+  // Fitting 
   TStopwatch timer;
   spdlog::info("Starting fit...");
-  int status = fitter->profileToData(mc, data); // Perform fit
+  int status = fitter->profileToData( mc, data ); // Perform fit
   timer.Stop();
-  double t_cpu_ = timer.CpuTime() / 60.;
-  double t_real_ = timer.RealTime() / 60.;
+  double t_cpu_ = timer.CpuTime()/60.;
+  double t_real_ = timer.RealTime()/60.;
   spdlog::info("All fits done in {} min (cpu), {} min (real)", t_cpu_, t_real_);
 
-  std::string STATMSG = (status) ? "\033[91m STATUS FAILED \033[0m" : "\033[92m STATUS OK \033[0m";
+  std::string STATMSG = (status) ? "\033[91m STATUS FAILED \033[0m" : "\033[92m STATUS OK \033[0m" ;
 
-  // Print summary
+  // Print summary 
   spdlog::info("  Fit Summary of POIs ({})", STATMSG.c_str());
   spdlog::info("------------------------------------------------");
 
-  for (RooLinkedListIter it = fitPOIs.iterator(); RooRealVar *POI = dynamic_cast<RooRealVar *>(it.Next());)
+  for (auto it : fitPOIs)
   {
+    RooRealVar *POI = dynamic_cast<RooRealVar *>(it);
     POI->Print();
   }
 
