@@ -290,6 +290,9 @@ int main( int argc, char** argv )
   fitter->setRangeName(_rangeName);
   fitter->setSaveHesse(_saveHesse);
   fitter->setFitHesse(_fitHesse);
+  fitter->setChi2Fit(_chi2fit);
+  fitter->setChi2Constraints(_chi2constraints);
+  fitter->setPoissonError(_poissonerror);
 
   if(!_EvalBackend.empty())  {
     fitter->setEvalBackend(_EvalBackend);
