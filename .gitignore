@@ -8,3 +8,5 @@ workspaces
 profileNLLScans
 breakdownPulls
 build
+RooFitExtensions/
+cmake
