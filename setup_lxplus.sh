@@ -3,7 +3,7 @@
 # Setup software
 export ATLAS_LOCAL_ROOT_BASE=/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase # use your path
 source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh
-lsetup "views LCG_105 x86_64-el9-gcc11-opt"
+lsetup "views LCG_102a x86_64-centos9-gcc11-opt" # root v6-26-08
 lsetup cmake
 
 # More memory

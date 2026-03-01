@@ -10,7 +10,10 @@ fi
 if [ ! -d ${outputDir}/RooFitExtensions ]; then
     mkdir -vp ${outputDir}
     echo "Cloning RooFitExtensions into target directory ${outputDir}..."
-    git clone ssh://git@gitlab.cern.ch:7999/atlas_higgs_combination/software/RooFitExtensions.git ${outputDir}/RooFitExtensions
+    git clone https://:@gitlab.cern.ch:8443/atlas_higgs_combination/software/RooFitExtensions.git ${outputDir}/RooFitExtensions
+    cd RooFitExtensions
+    git checkout ba94bfcbfa4f4a4e3541ade09580399e409e8514
+    cd ..
 fi
 
 if [ -d ${outputDir}/RooFitExtensions ]; then
