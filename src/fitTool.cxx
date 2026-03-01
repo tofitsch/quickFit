@@ -287,6 +287,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
 
   // Copied from RooAbsPdf::fitTo()
 #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 22, 0)
+  /*
   if (_chi2fit == 0 && _doSumW2 == 1 && minim.getNPar() > 0)
   {
     spdlog::info("Evaluating SumW2 error...");
@@ -324,6 +325,7 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
     // Propagate corrected errors to parameters objects
     minim.applyCovarianceMatrix(matC);
   }
+  */
 #endif
 
   if (_useMINOS > 0)
@@ -355,6 +357,43 @@ void fitTool::minimize(RooAbsReal *nll, ModelConfig *mc)
       _status += minim.minos(*_paramList);
     }
   }
+  
+  std::cout << "....................INITIALIZING THE FIT UNTIL CONVERGENCE TEST.................................................................." << std::endl;
+  bool converged = false;
+  int nTries = 0;
+  int maxTries = 8; // it never converges really, just repeat until fit gets better...
+  int strategy = _minStrat;  // initial strategy, should be 2
+  _status = 0;
+  while (!converged && nTries < maxTries)
+  {
+    spdlog::info("Minimization attempt {} with strategy {}", nTries+1, strategy);
+    minim.setStrategy(strategy);
+    int status_migrad = minim.minimize(_minAlgo.Data());
+    if (status_migrad == 0) {
+       converged = true; // never happens
+       break;
+    }
+    spdlog::warn("Migrad did not converge (status {}). Retrying with higher strategy.", status_migrad);
+    
+    // Try SIMPLEX followed by MIGRAD...
+    //spdlog::info("Trying SIMPLEX...");
+    //minim.simplex(); // this ruins the covariance matrix, I have no idea why
+    
+    spdlog::info("Trying MIGRAD again..."); // this is reapeating migrad, no need, just add more maxTries... right?
+    status_migrad = minim.minimize(_minAlgo.Data());
+    if (status_migrad == 0) {
+      converged = true; // never happens
+      break;
+    }
+  
+    // Optionally increase strategy for next round, it's always 2 anyways...
+    if (strategy < 2){
+      strategy++;
+    }
+  
+    ++nTries;
+  } 
+  std::cout << ".........................................I'M DONE HOPE THIS WORKED BYE.............................................." << std::endl;
 
   if (_saveFitResult)
     _result.reset(minim.save("fitResult", "Fit Results"));
@@ -391,17 +430,20 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
   if (_chi2fit == 0){
   #if ROOT_VERSION_CODE >= ROOT_VERSION(6, 30, 0)
   const RooArgSet *condObs = mc->GetConditionalObservables();
+  std::cout << "///////////////////////////////////////////////////////////////////////////////////////////////////////////////////// checking blocks" << std::endl;
   if (condObs)
   {
     if(_rangeName != ""){
+      std::cout << "block 1" << std::endl;
       nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                           Constrain(*mc->GetNuisanceParameters()),
                           GlobalObservables(*mc->GetGlobalObservables()),
                           ConditionalObservables(*condObs),
                           ExternalConstraints(*_externalConstraint), EvalBackend(_EvalBackend.Data()),
-                          Range(_rangeName), SplitRange());
+                          Range(_rangeName));//, SplitRange()
     }
     else{
+      std::cout << "block 2" << std::endl;
       nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                           Constrain(*mc->GetNuisanceParameters()),
                           GlobalObservables(*mc->GetGlobalObservables()),
@@ -413,13 +455,16 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
   {
     // In this block
     if(_rangeName != ""){
+      std::cout << "block 3" << std::endl;
       nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
                          ExternalConstraints(*_externalConstraint), EvalBackend(_EvalBackend.Data()),
-                         Range(_rangeName)); // Include SplitRange() if using multiple simultaneous observables
+                         Range(_rangeName),SplitRange(false)); // Include SplitRange() if using multiple simultaneous observables
     }
     else{
+      //https://gitlab.cern.ch/tla-atlas-run3/quickFit/-/blob/main/src/fitTool.cxx?ref_type=heads#L422
+      std::cout << "block 4" << std::endl;
       nll = pdf->createNLL(*data, NumCPU(_nCPU), IntegrateBins(_samplingRelTol),
                          Constrain(*mc->GetNuisanceParameters()),
                          GlobalObservables(*mc->GetGlobalObservables()),
@@ -451,7 +496,7 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
 			   Constrain(*mc->GetNuisanceParameters()),
 			   GlobalObservables(*mc->GetGlobalObservables()),
 			   ConditionalObservables(*mc->GetConditionalObservables()),
-			   ExternalConstraints(*_externalConstraint), Range(_rangeName), SplitRange());
+			   ExternalConstraints(*_externalConstraint), Range(_rangeName), SplitRange(false));
     }  
     else {
       spdlog::info("Building optimized NLL without splitrange...");
@@ -469,8 +514,65 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
     RooAbsReal* chi2 = nullptr;
     if(_rangeName != ""){
       if (_poissonerror) {
+        //masked fit
         spdlog::info("Building chi2 with splitrange and Poisson error...");
-        chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson), RooFit::Range(_rangeName), RooFit::SplitRange(false));
+       chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson), RooFit::Range("SBLo_Run3TLA,SBHi_Run3TLA"), RooFit::Verbose(true));
+       spdlog::info("chi2 SBLo_Run3TLA,SBHi_Run3TLA: {:.2e}", chi2->getVal());
+  
+//  // for debugging:
+//  pdf->setNormRange("SBLo_Run3TLA,SBHi_Run3TLA");
+//  chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson));
+//  spdlog::info("chi2 None: {:.2e}", chi2->getVal());
+//
+//  chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson), RooFit::Range("SBLo_Run3TLA"));
+//  spdlog::info("chi2 SBLo_Run3TLA: {:.2e}", chi2->getVal());
+//
+//  chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson), RooFit::Range("SBHi_Run3TLA"));
+//  spdlog::info("chi2 SBHi_Run3TLA: {:.2e}", chi2->getVal());
+//
+//  chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson), RooFit::Range("Blind_Run3TLA"));
+//  spdlog::info("chi2 Blind_Run3TLA: {:.2e}", chi2->getVal());
+//
+//  chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson), RooFit::Range("Blind_Run3TLA,SBHi_Run3TLA"));
+//  spdlog::info("chi2 Blind_Run3TLA,SBHi_Run3TLA: {:.2e}", chi2->getVal());
+//
+//  chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson), RooFit::Range("x"));
+//  spdlog::info("chi2 x: {:.2e}", chi2->getVal());
+//
+//  exit(0);
+//
+//  chi2 = pdf->chi2FitTo(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson));
+//
+//  RooRealVar* x = mc->GetWS()->var("obs_x_channel");
+//  for (std::string const range_name : {"", "SBLo", "SBHi", "SBLo_Run3TLA", "SBHi_Run3TLA", "BLIND_Run3TLA", })
+//    cout << range_name << ": "<< x->getRange(range_name.c_str()).first << " - " << x->getRange(range_name.c_str()).second << endl;
+//  // output:
+//  // : 135 - 1000
+//  // SBLo: 135 - 1000
+//  // SBHi: 135 - 1000
+//  // SBLo_Run3TLA: 135 - 232
+//  // SBHi_Run3TLA: 271 - 1000
+//  // BLIND_Run3TLA: 135 - 1000
+//
+//  double dataEvents = dh->sumEntries();
+//  double pdfEvents = pdf->expectedEvents(*x);
+//  spdlog::info("Data events: {}", dataEvents); // output: 16153436
+//  spdlog::info("PDF expected events: {}", pdfEvents); //output: 17760975.157287084
+//
+//  x->setVal(271);
+//  spdlog::info("PDF at 271: {}", pdf->getVal(*x)); // output: 0.0017685810184839557
+//  x->setVal(1000);
+//  spdlog::info("PDF at 1000: {}", pdf->getVal(*x)); // output: 9.479269529538759e-06
+//
+//  RooRealVar* x_from_ws = mc->GetWS()->var("obs_x_channel");
+//  RooRealVar* x_from_pdf = (RooRealVar*) mc->GetPdf()->getObservables(*dh)->find("obs_x_channel");
+//  RooRealVar* x_from_data = (RooRealVar*) dh->get()->find("obs_x_channel");
+//
+//  spdlog::info("WS pointer:   {}", (void*)x_from_ws); //output: 0x4696930
+//  spdlog::info("PDF pointer:  {}", (void*)x_from_pdf); //output: 0x4696930
+//  spdlog::info("Data pointer: {}", (void*)x_from_data); //output: 0x5789430
+//
+//        exit(0);
       } 
       else {
         spdlog::info("Building chi2 with splitrange and SumW2 error...");
@@ -479,8 +581,10 @@ RooAbsReal *fitTool::createNLL(ModelConfig *mc, RooAbsData *data)
     } 
     else {
       if (_poissonerror) {
+        //XXX native
         spdlog::info("Building chi2 without splitrange and Poisson error...");
         chi2 = pdf->createChi2(*dh, RooFit::Extended(true), RooFit::DataError(RooAbsData::Poisson));
+        spdlog::info("chi2: {}", chi2->getVal()); 
       } 
       else {
       spdlog::info("Building chi2 without splitrange and SumW2 error...");
